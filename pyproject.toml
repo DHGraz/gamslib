@@ -39,7 +39,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://github.com/DHGraz/gamslib"
-# Documentation = "https://readthedocs.org"
+Documentation = "https://dhgraz.github.io/gamslib/"
 Repository = "https://github.com/DHGraz/gamslib"
 Issues = "https://github.com/DHGraz/gamslib/issues"
 Changelog = "https://github.com/DHGraz/gamslib/blob/main/CHANGELOG.md"
