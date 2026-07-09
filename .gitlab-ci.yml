@@ -1,5 +1,6 @@
 stages:
   - test
+  - nightly-test
   - lint
   - tag
   - publish
@@ -14,15 +15,31 @@ cache:
   paths:
     - .uv-cache
 
-# Common initialization for all jobs
-default:
-  # image: ghcr.io/astral-sh/uv:debian-slim
-  before_script:
-    - uv python install $PYTHON_VERSION
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+      when: always
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: always
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: always
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: always
+    - when: never
+
+
+# # Common initialization for all jobs
+# default:
+#   # image: ghcr.io/astral-sh/uv:debian-slim
+#   before_script:
+#     - uv python install $PYTHON_VERSION
 
 # Linting (Ruff normally only needs one python version)
 lint-ruff:
   stage: lint
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: always
   variables:
     PYTHON_VERSION: "3.12"
   script:
@@ -31,17 +48,23 @@ lint-ruff:
 # Testing with matrix for 3.11 to 3.13
 pytest:
   stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: always
   parallel:
     matrix:
       - PYTHON_VERSION: ["3.11", "3.12", "3.13"]
   script:
+    - uv python install $PYTHON_VERSION
     - uv run --python $PYTHON_VERSION pytest
+    - rm -rf .venv/
 
 
 
 # Nightly matrix: force fresh environments and dependency upgrades
 nightly-pytest:
-  stage: test
+  stage: nightly-test
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: always
@@ -63,9 +86,9 @@ nightly-pytest:
 
 
 
-.rules:
-  - if: $CI_COMMIT_REF_NAME == "main" || $CI_COMMIT_REF_NAME == "develop"
-    when: always
+# .rules:
+#   - if: $CI_COMMIT_REF_NAME == "main" || $CI_COMMIT_REF_NAME == "develop"
+#     when: always
 
 # Reads the version from pyproject.toml and creates a git tag if it does not
 # already exist. Runs only on pushes to main (not on scheduled pipelines).
