@@ -37,6 +37,7 @@ workflow:
 # Linting (Ruff normally only needs one python version)
 lint-ruff:
   stage: lint
+  rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
     - when: always
