@@ -46,7 +46,6 @@ class ObjectData:
     funder: str = ""
     tags: str = ""
 
-
     def __post_init__(self):
         """
         Post-initialization processing for ObjectData.
@@ -129,9 +128,11 @@ class ObjectData:
             raise ValueError(f"{self.recid}: source must not be empty")
         if not self.objectType:
             raise ValueError(f"{self.recid}: objectType must not be empty")
-        
+
         for tag in utils.split_entry(self.tags):
             try:
                 validate_tag(tag)
             except ValueError as e:
-                raise ValueError(f"Problem: 'tags' entry in 'datastreams.csv' for '{self.recid}': {e}") from e            
+                raise ValueError(
+                    f"Problem: 'tags' entry in 'datastreams.csv' for '{self.recid}': {e}"
+                ) from e

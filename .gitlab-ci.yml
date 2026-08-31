@@ -55,7 +55,7 @@ pytest:
     - when: always
   parallel:
     matrix:
-      - PYTHON_VERSION: ["3.14", "3.11", "3.12", "3.13"]
+      - PYTHON_VERSION: ["3.11", "3.12", "3.13", "3.14"]
   script:
     - uv python install $PYTHON_VERSION
     - uv run --python $PYTHON_VERSION pytest

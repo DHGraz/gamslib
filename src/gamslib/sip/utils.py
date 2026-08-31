@@ -23,7 +23,6 @@ import json
 import logging
 
 from pathlib import Path
-import warnings
 import zipfile
 
 import requests
@@ -122,26 +121,16 @@ def is_bag(bag_path: Path) -> bool:
         "manifest-sha512.txt",
         "data/meta/sip.json",
     }
-    looks_like_a_bag = False
-    all_files = set()
-    if bag_path.is_dir():
-        all_files = {
-            file_path.relative_to(bag_path).as_posix()
-            for file_path in bag_path.rglob("*")
-        }
-    elif bag_path.is_file() and bag_path.suffix == ".zip":
-        with zipfile.ZipFile(bag_path, "r") as zip_ref:
-            all_files = set(zip_ref.namelist())
-    if expected_files.issubset(all_files):
-        looks_like_a_bag = True
-    else:
-        missing_files = expected_files - all_files
-        warnings.warn(
-            f"Path {bag_path} is missing expected Bag files: "
-            f"{', '.join(sorted(missing_files))}"
-        )
-        looks_like_a_bag = False
-    return looks_like_a_bag
+    try:
+        for file in expected_files:
+            read_from_bag(bag_path, file)
+        return True
+    except Exception:  # pylint: disable=broad-except
+        print(f"Path {bag_path} is missing expected Bag file: {file}")
+        # warnings.warn(
+        #    f"Path {bag_path} is missing expected Bag file: {file}"
+        # )
+        return False
 
 
 def read_sip_schema_from_package(schema_uri: str) -> dict | None:
@@ -203,3 +192,67 @@ def fetch_json_schema(url: str) -> dict:
         raise BagValidationError(
             f"Schema referenced in 'sip.json' is not a valid JSON document: {e}"
         ) from e
+
+
+def _read_file_fromzip(zip_file: str, member_path: str) -> bytes:
+    """Return the content of a file from a zipped bag file.
+
+    This is a utility function only used by read_from_bag() and should not be called directly.
+
+    Args:
+        zip_file (str): The path to the zipped bag file.
+        member_path (str): The path to the member file within the zip archive.
+    Returns:
+        bytes: The content of the member file.
+    Raises:
+        ValueError: If the member file does not exist in the bag or the zipfile
+            is not a valid zip file.
+    """
+    try:
+        with zipfile.ZipFile(zip_file) as zf, zf.open(member_path, "r") as f:
+            return f.read()
+    except Exception as e:
+        raise ValueError(f"{e}") from e
+
+
+def _read_from_bag_dir(bag_path: Path, member_path: str) -> bytes:
+    """Return the content of a file from a bag directory.
+
+    This is a utility function only used by read_from_bag() and should not be called directly.
+
+    Args:
+        bag_path (Path): The path to the bag directory.
+        member_path (str): The path to the member file within the bag directory.
+    Returns:
+        bytes: The content of the member file.
+    Raises:
+        ValueError: If the member file does not exist in the bag.
+    """
+    try:
+        with open(f"{bag_path}/{member_path}", "rb") as f:
+            return f.read()
+    except FileNotFoundError as e:
+        raise ValueError(f"Member file does not exist in the bag: {member_path}") from e
+
+
+def read_from_bag(bag_path: Path | str, member_path: str) -> bytes:
+    """Return the content of a file from a bag directory or zipped bag file.
+
+    Args:
+        bag_path (Path): The path to the bag directory or zipped bag file.
+        member_path (str): The path to the member file within the bag.
+    Returns:
+        bytes: The content of the member file.
+    Raises:
+        ValueError: If somethin does wrong (missing fir/Dir, missing file in bag,
+            invalid zip file, etc)
+    """
+    bag_path = Path(bag_path)
+    if not bag_path.exists():
+        raise ValueError(f"Bag path does not exist: {bag_path}")
+    if bag_path.is_dir():
+        return _read_from_bag_dir(bag_path, member_path)
+    if bag_path.suffix == ".zip":
+        return _read_file_fromzip(bag_path, member_path)
+    else:
+        raise ValueError(f"Bag path is not a directory or a zip file: {bag_path}")

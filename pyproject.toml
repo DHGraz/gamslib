@@ -1,6 +1,6 @@
 [project]
 name = "gamslib"
-version = "0.8.6"
+version = "0.8.7"
 description = "Modules and subpackages used in various GAMS5 related projects"
 authors = [
     { name = "Gunter Vasold", email = "gunter.vasold@uni-graz.at" },
@@ -22,6 +22,7 @@ dependencies = [
     "gams-xml-catalog>=0.6.3",
     "saxonche>=12.9.0",
     "pycountry>=26.2.16",
+    "langcodes>=3.5.1",
 ]
 readme = "README.md"
 requires-python = ">= 3.11"
@@ -35,6 +36,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
 ]
 
 [project.urls]

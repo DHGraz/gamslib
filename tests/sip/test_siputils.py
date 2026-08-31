@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import shutil
 from unittest.mock import MagicMock, patch
+import zipfile
 
 import pytest
 import requests
@@ -17,9 +18,44 @@ from gamslib.sip.utils import (
     fetch_json_schema,
     is_bag,
     md5hash,
+    read_from_bag,
     read_sip_schema_from_package,
     sha512hash,
 )
+
+
+@pytest.fixture(name="valid_sip_dir")
+def valid_sip_dir_fixture(tmp_path: Path) -> Path:
+    "Create a valid SIP directory for testing."
+    bag_dir = tmp_path / "sip-bag"
+    meta_dir = bag_dir / "data" / "meta"
+    sip_payload = {
+        "recid": "123",
+        "title": "Example Title",
+        "description": "Example description",
+        "creator": "Doe, John; Jane Doe (ORCID: 0000-0001-2345-6789); University of Example",
+        "rights": "CC-BY-4.0",
+        "languages": "de-DE; en-US",
+        "contentFiles": [{"dsid": "demo.txt"}],
+        "mainResource": "main-resource",
+    }
+    meta_dir.mkdir(parents=True)
+    (meta_dir / "sip.json").write_text(json.dumps(sip_payload), encoding="utf-8")
+    (bag_dir / "bagit.txt").write_text("Bag-Software: test\n", encoding="utf-8")
+    (bag_dir / "bag-info.txt").write_text("Bag-Software: test\n", encoding="utf-8")
+    (bag_dir / "manifest-md5.txt").write_text("dummy-md5\n", encoding="utf-8")
+    (bag_dir / "manifest-sha512.txt").write_text("dummy-sha512\n", encoding="utf-8")
+    return bag_dir
+
+
+@pytest.fixture(name="valid_sip_zip")
+def valid_sip_zip_fixture(valid_sip_dir: Path) -> Path:
+    "Create a valid SIP zip file for testing."
+    zip_path = valid_sip_dir.with_suffix(".zip")
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.write(valid_sip_dir / "bag-info.txt", "bag-info.txt")
+        zf.write(valid_sip_dir / "data" / "meta" / "sip.json", "data/meta/sip.json")
+    return zip_path
 
 
 @pytest.fixture(name="bag_dir")
@@ -141,8 +177,7 @@ def test_is_bag_with_valid_directory(bag_dir):
 def test_is_bag_with_incomplete_directory(bag_dir: Path):
     """Test that is_bag returns False for a directory without bagit.txt."""
     (bag_dir / "bagit.txt").unlink()
-    with pytest.warns(UserWarning, match="missing"):
-        assert is_bag(bag_dir) is False
+    assert is_bag(bag_dir) is False
 
 
 def test_is_bag_with_valid_zip(zipped_bag: Path):
@@ -156,8 +191,7 @@ def test_is_bag_with_valid_zip(zipped_bag: Path):
 )
 def test_is_bag_with_incomplete_zip(incomplete_zipped_bag):
     """Test that is_bag returns False if one of the required files is missing."""
-    with pytest.warns(UserWarning, match="missing"):
-        assert is_bag(incomplete_zipped_bag) is False
+    assert is_bag(incomplete_zipped_bag) is False
 
 
 def test_is_bag_with_non_zip_file(tmp_path):
@@ -165,16 +199,14 @@ def test_is_bag_with_non_zip_file(tmp_path):
     txt_file = tmp_path / "file.txt"
     txt_file.touch()
 
-    with pytest.warns(UserWarning, match="missing"):
-        assert is_bag(txt_file) is False
+    assert is_bag(txt_file) is False
 
 
 def test_is_bag_with_nonexistent_path(tmp_path):
     """Test that is_bag returns False for a nonexistent path."""
     nonexistent = tmp_path / "does_not_exist"
 
-    with pytest.warns(UserWarning, match="missing"):
-        assert is_bag(nonexistent) is False
+    assert is_bag(nonexistent) is False
 
 
 def test_is_bag_with_empty_directory(tmp_path):
@@ -182,8 +214,7 @@ def test_is_bag_with_empty_directory(tmp_path):
     empty_dir = tmp_path / "empty"
     empty_dir.mkdir()
 
-    with pytest.warns(UserWarning, match="missing"):
-        assert is_bag(empty_dir) is False
+    assert is_bag(empty_dir) is False
 
 
 def test_is_bag_with_bagit_as_directory(tmp_path):
@@ -191,8 +222,7 @@ def test_is_bag_with_bagit_as_directory(tmp_path):
     bag_dir = tmp_path / "test_bag.zip"
     bag_dir.mkdir()
 
-    with pytest.warns(UserWarning, match="missing"):
-        assert is_bag(bag_dir) is False
+    assert is_bag(bag_dir) is False
 
 
 def test_read_sip_schema_from_package_reads_json():
@@ -210,13 +240,8 @@ def test_read_sip_schema_from_package_reads_json():
     assert schema_dict == schema_content
 
 
-def test_read_sip_schema_from_package_returns_none_if_not_found(monkeypatch, tmp_path):
+def test_read_sip_schema_from_package_returns_none_if_not_found():
     "Test if validator detects missing sip.json file."
-    # missing_schema_file = (tmp_path / "missing_sip.json").as_posix()
-    # monkeypatch.setattr("gamslib.sip.utils.CURRENT_SIP_JSON_SCHEMA_URL", missing_schema_file)
-    #
-    #    with pytest.raises(FileNotFoundError):
-    #        read_sip_schema_from_package(CURRENT_SIP_JSON_SCHEMA_URL)
     assert read_sip_schema_from_package("http://example.com/nonexistent.json") is None
 
 
@@ -321,3 +346,21 @@ def test_fetch_json_schema_json_type_error(mock_get):
     with pytest.raises(BagValidationError) as excinfo:
         fetch_json_schema(url)
     assert "not a valid JSON document" in str(excinfo.value)
+
+
+def test_read_from_bag_reads_directory_and_zip(valid_sip_dir, valid_sip_zip):
+    "Test that read_from_bag can read from both a directory and a zip file."
+    directory_payload = read_from_bag(valid_sip_dir, "data/meta/sip.json")
+    zip_payload = read_from_bag(valid_sip_zip, "data/meta/sip.json")
+
+    assert json.loads(directory_payload.decode("utf-8"))["recid"] == "123"
+    assert json.loads(zip_payload.decode("utf-8"))["recid"] == "123"
+
+
+def test_read_from_bag_raises_for_missing_file_or_missing_bag(valid_sip_dir):
+    "Test that read_from_bag raises ValueError for missing files or missing bags."
+    with pytest.raises(ValueError):
+        read_from_bag(Path("/definitely/missing/path"), "data/meta/sip.json")
+
+    with pytest.raises(ValueError):
+        read_from_bag(valid_sip_dir, "data/meta/does-not-exist.json")

@@ -128,7 +128,7 @@ class CombinedCatalogResolver(ET.Resolver):
                             Path(cache_path).parent.mkdir(parents=True, exist_ok=True)
                             Path(cache_path).write_bytes(response.content)
                         result = self.resolve_string(response.content, context, base_url=url)
-                    except Exception as exp:
+                    except Exception as exp: # pylint: disable=broad-except
                         logger.warning(
                             "Something unexpected happened while loading schema %s: %s",
                             url,
