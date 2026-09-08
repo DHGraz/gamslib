@@ -159,6 +159,11 @@
                     "type": "string",
                     "minLength": 3
                 },
+                "archivalPolicy": {
+                    "type": "string",
+                    "enum": ["DEFAULT", "FORCE_ARCHIVE", "FORCE_EXCLUDE"],
+                    "description": "Archival policy for this content file."
+                },
                 "lang": {
                     "type": "array",
                     "description": "The language(s) of the file.",
@@ -193,7 +198,8 @@
                 "mimetype",
                 "creator",
                 "size",
-                "checksums"
+                "checksums",
+                "archivalPolicy"
             ],
             "additionalProperties": false
         }
