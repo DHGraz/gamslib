@@ -672,17 +672,135 @@ class Access:
 
 
 @dataclass
+class File:
+    "A class representing a single file in a DataCite record."
+
+    bucket_id: str  # (1) 	The bucket identifier.
+    mimetype: str  # (1) 	The mimetype of the file.
+    size: int  # (1) 	The size in bytes of the file.
+    key: str  # (1) 	The filepath of the file.
+    checksum: str  # (1) 	The checksum of the file in the form <algorithm>:<value>.
+
+    # metadata is only described as dict without any restrictions. We will use this
+    # to store the title, description, creator, rights and languages.
+    metadata: dict[str, str] = field(default_factory=dict)
+
+    @classmethod
+    def _get_preferred_checksum(cls, checksums: list[str] | None) -> str | None:
+        """Return the md5 checksum of the file in the form <algorithm>:<value>.
+
+        If no md5 checksum is found, return the first checksum in the list.
+        """
+        if checksums is None:
+            return None
+        checksum = None
+        for checksum_entry in checksums:
+            algorithm, value = checksum_entry.split(None, 1)
+            if algorithm == "md5":  # prefered
+                checksum = f"{algorithm}:{value}"
+                break
+        if checksum is None and checksums:
+            # If no md5 checksum was found, take the first one
+            algorithm, value = checksums[0].split(None, 1)
+            checksum = f"{algorithm}:{value}"
+        return checksum
+
+    def as_dict(self) -> dict:
+        "Return a dictionary representation of the File object."
+        data = {
+            "bucket_id": self.bucket_id,
+            "mimetype": self.mimetype,
+            "size": self.size,
+            "key": self.key,
+            "checksum": self.checksum,
+            "metadata": self.metadata,
+        }
+        return data
+
+    @classmethod
+    def from_sip_entry(cls, sip_data: dict):
+        """Create a File object from a SIP file entry.
+
+        Args:
+            sip_file (dict): The SIP file entry
+        """
+        metadata = {
+            "title": sip_data.get("title", ""),
+            "description": sip_data.get("description", ""),
+            "creator": sip_data.get("creator", ""),
+            "rights": sip_data.get("rights", ""),
+            "languages": ";".join(sip_data.get("lang", [])),
+        }
+        data = cls(
+            bucket_id=sip_data["dsid"],
+            mimetype=sip_data["mimetype"],
+            size=sip_data["size"],
+            key=sip_data["bagpath"],
+            checksum=cls._get_preferred_checksum(sip_data.get("checksums")),
+            metadata=metadata,
+        )
+        return data
+
+
+@dataclass
 class Files:
     "A class representing files in a DataCite record."
 
-    enabled: bool = False
-    default_preview: str | None = None
+    # enabled: bool = False
+    entries: dict[str, dict] = field(default_factory=dict)
+    default_preview_id: str | None = None
 
-    def as_dict(self) -> dict:
-        "Return a dictionary representation of the Files object."
+    @property
+    def enabled(self) -> bool:
+        "Return True if there are any files in the Files object."
+        return bool(self.entries)
+
+    @property
+    def default_preview(self) -> str | None:
+        "Return the bucket_id of the default preview file, or None if there is no default preview."
+        if (
+            self.default_preview_id is not None
+            and self.default_preview_id in self.entries
+        ):
+            return self.default_preview_id
+        return None
+
+    def remove(self, dsid: str):
+        """Remove a content file from the Files object.
+
+        Args:
+            dsid (str): The bucket_id of the file to remove.
+        Raises:
+            ValueError: If the file with the given dsid is not found in the Files object
+        """
+        if dsid in self.entries:
+            self.entries.pop(dsid)
+        else:
+            raise ValueError(
+                f"Content file with dsid '{dsid}' not found in Files object."
+            )
+
+    def as_bag_dict(self) -> dict:
+        """Return a dictionary representation of the Files object in the format we use for Invenio
+
+        This is, because for ingest we ingest the zipped bag and not the individual files.
+        So we do not need to provide the individual files in the DataCite record.
+        """
         data = {
             "enabled": self.enabled,
             "default_preview": self.default_preview,
+        }
+        return data
+
+    def as_dict(self) -> dict:
+        """Return a dict representation of the Files object containing the files.
+
+        This is what should be used to ingests the contentFiles separately into the DataCite record.
+        """
+        data = {
+            "enabled": self.enabled,
+            "default_preview": self.default_preview,
+            "entries": self.entries,
         }
         return data
 
@@ -696,10 +814,12 @@ class Files:
             main_resource_id (str): The id of the main resource. This is the
                 value of 'mainResource' in the sip.json.
         """
-        enabled = False
-        if content_files:
-            enabled = True
-        return cls(enabled=enabled, default_preview=main_resource_id)
+        files = cls(default_preview_id=main_resource_id)
+
+        for content_file in content_files:
+            file_obj = File.from_sip_entry(content_file)
+            files.entries[file_obj.bucket_id] = file_obj.as_dict()
+        return files
 
 
 @dataclass
@@ -726,7 +846,7 @@ class DataCite:
         )
         metadata.add_creators(sip_json.get("creator", ""))
         metadata.set_rights(sip_json.get("rights"))
-        metadata.set_languages(sip_json.get("languages"))
+        metadata.set_languages(sip_json.get("lang"))
         gams_id = sip_json.get("recid")
         if gams_id is not None:
             metadata.add_alternative_identifier(identifier=gams_id, scheme="other")
@@ -743,6 +863,10 @@ class DataCite:
             main_resource_id=sip_json.get("mainResource"),
         )
         return cls(access=access, metadata=metadata, files=files, gams_id=gams_id)
+
+    def remove_content_file(self, dsid: str):
+        "Remove a content file from the DataCite record."
+        self.files.remove(dsid)
 
     def as_dict(self) -> dict:
         "Return a dictionary representation of the DataCite object."

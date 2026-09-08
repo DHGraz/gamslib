@@ -8,7 +8,7 @@ def test_datacite_from_sip_builds_record():
         "description": "Example description",
         "creator": "Doe, John; Jane Doe (ORCID: 0000-0001-2345-6789); University of Example",
         "rights": "CC-BY-4.0",
-        "languages": "de-DE; en-US",
+        "lang": "de-DE; en-US",
         "recid": "123",
         "contentFiles": [
             {

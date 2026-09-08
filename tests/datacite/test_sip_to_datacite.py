@@ -26,8 +26,18 @@ def valid_sip_dir_fixture(tmp_path: Path) -> Path:
         "description": "Example description",
         "creator": "Doe, John; Jane Doe (ORCID: 0000-0001-2345-6789); University of Example",
         "rights": "CC-BY-4.0",
-        "languages": "de-DE; en-US",
-        "contentFiles": [{"dsid": "demo.txt"}],
+        "lang": "de-DE; en-US",
+        "contentFiles": [{
+            "dsid": "demo.txt",
+            "mimetype": "text/plain",
+            "size": 42,
+            "bagpath": "data/content/demo.txt",
+            "title": "Demo file",
+            "description": "A demo text file",
+            "creator": "Doe, John",
+            "rights": "CC-BY-4.0",
+             }
+            ],
         "mainResource": "main-resource",
     }
     meta_dir.mkdir(parents=True)
