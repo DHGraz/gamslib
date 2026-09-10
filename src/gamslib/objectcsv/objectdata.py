@@ -6,6 +6,7 @@ Provides methods for merging, validating, and listing field names.
 
 from dataclasses import dataclass
 import dataclasses
+from typing import ClassVar
 from gamslib.objectcsv import utils
 from gamslib.sip.validation.sip_json import validate_tag
 
@@ -31,6 +32,8 @@ class ObjectData:
       - mainResource (str): Main datastream identifier.
       - funder (str): Funder information.
       - tags (str): Additional tags for the object.
+      - archivalPolicy (str): Archival policy for the datastream. Allowed values are "DEFAULT", "FORCE_ARCHIVE", 
+        and "FORCE_EXCLUDE". Default is "DEFAULT".
     """
 
     recid: str
@@ -45,7 +48,10 @@ class ObjectData:
     mainResource: str = ""  # main datastream
     funder: str = ""
     tags: str = ""
+    archivalPolicy: str = "DEFAULT"
 
+    ALLOWED_POLICIES: ClassVar[set[str]] = {"DEFAULT", "FORCE_ARCHIVE", "FORCE_EXCLUDE"}
+    
     def __post_init__(self):
         """
         Post-initialization processing for ObjectData.
@@ -53,6 +59,11 @@ class ObjectData:
         Make values for tags distinct
         """
         self.tags = utils.distinctify(self.tags)
+        if self.archivalPolicy not in self.ALLOWED_POLICIES:
+            raise ValueError(
+                f"Invalid archival_policy '{self.archivalPolicy}' for object '{self.recid}'. "
+                f"Allowed values are: {self.ALLOWED_POLICIES}"
+            )
 
     @classmethod
     def fieldnames(cls) -> list[str]:
@@ -128,6 +139,10 @@ class ObjectData:
             raise ValueError(f"{self.recid}: source must not be empty")
         if not self.objectType:
             raise ValueError(f"{self.recid}: objectType must not be empty")
+        if self.archivalPolicy not in self.ALLOWED_POLICIES:
+            raise ValueError(
+                f"{self.recid}: archival_policy must be one of {self.ALLOWED_POLICIES}, but got '{self.archivalPolicy}'"
+            )
 
         for tag in utils.split_entry(self.tags):
             try:

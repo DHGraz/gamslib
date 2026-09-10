@@ -18,6 +18,7 @@ def test_objectdata_creation(objdata):
     assert objdata.objectType == "The objectType"
     assert objdata.mainResource == "TEI.xml"
     assert objdata.tags == "tag1; tag2"
+    assert objdata.archivalPolicy == "DEFAULT"
 
 
 @pytest.mark.parametrize(
@@ -79,26 +80,20 @@ def test_objectdata_merge(objdata, fieldname, old_value, new_value, expected_val
         objdata.merge(new_objdata)
         assert getattr(objdata, fieldname) == expected_value
 
-
-def test_objectdata_validate(objdata):
+@pytest.mark.parametrize(
+    "fieldname, value",
+    [
+        ("recid", ""),
+        ("title", ""),
+        ("rights", ""),
+        ("source", ""),
+        ("objectType", ""),
+        ("archivalPolicy", "INVALID_POLICY"),
+    ],
+)
+def test_objectdata_validate(objdata, fieldname, value):
     "Should raise an exception if required fields are missing."
-    objdata.recid = ""
-    with pytest.raises(ValueError):
-        objdata.validate()
-    objdata.recid = "obj1"
-    objdata.title = ""
-    with pytest.raises(ValueError):
-        objdata.validate()
-    objdata.title = "The title"
-    objdata.rights = ""
-    with pytest.raises(ValueError):
-        objdata.validate()
-    objdata.rights = "The rights"
-    objdata.source = ""
-    with pytest.raises(ValueError):
-        objdata.validate()
-    objdata.source = "The source"
-    objdata.objectType = ""
+    setattr(objdata, fieldname, value)
     with pytest.raises(ValueError):
         objdata.validate()
 

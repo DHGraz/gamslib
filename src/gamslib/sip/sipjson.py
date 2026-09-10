@@ -32,6 +32,9 @@ class ContentFile:
     lang: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
     checksums: list[dict[str, str]] = field(default_factory=list)
+    contentRestrictions: list[str] = field(default_factory=list)
+    archivalPolicy: str = "DEFAULT"  # pylint: disable=invalid-name
+    contentRestrictions: list[str] = field(default_factory=list)  # pylint: disable=invalid-name
 
 
 @dataclass
@@ -95,6 +98,8 @@ class SipJson:
                 rights=datastream.rights,
                 lang=split_entry(datastream.lang),
                 tags=split_entry(datastream.tags),
+                archivalPolicy=datastream.archivalPolicy,
+                contentRestrictions=split_entry(datastream.allowRoles),
             )
             # formatdetect!
             ds_path = csv_mgr.obj_dir / datastream.dspath

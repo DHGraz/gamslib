@@ -336,8 +336,10 @@ def test_load_from_csv_clears_existing_data(populated_objcollection, tmp_path):
     # Save current data to CSV
     populated_objcollection.save_to_csv(obj_csv, ds_csv)
     # Add extra data to collection
+    objectdata = {k: "" for k in ObjectData.fieldnames()}
+    objectdata["archivalPolicy"] = "DEFAULT"
     populated_objcollection.objects["extra"] = ObjectData(
-        **{k: "" for k in ObjectData.fieldnames()}
+        **objectdata
     )
     populated_objcollection.datastreams["extra"] = []
     assert "extra" in populated_objcollection.objects
@@ -402,9 +404,13 @@ def test_load_from_xlsx_clears_existing_data(tmp_path, populated_objcollection):
     """Test that load_from_xlsx clears existing data before loading new data."""
     xlsx_file = tmp_path / "all_objects.xlsx"
     populated_objcollection.save_to_xlsx(xlsx_file)
+
+    objectdata = {k: "" for k in ObjectData.fieldnames()}
+    objectdata["archivalPolicy"] = "DEFAULT"
+
     # Add extra data
     populated_objcollection.objects["extra"] = ObjectData(
-        **{k: "" for k in ObjectData.fieldnames()}
+        **objectdata
     )
     populated_objcollection.datastreams["extra"] = []
     assert "extra" in populated_objcollection.objects

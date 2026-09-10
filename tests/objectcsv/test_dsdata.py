@@ -25,6 +25,36 @@ def test_dsdata_creation(dsdata):
     assert dsdata.rights == "GPLv3"
     assert dsdata.lang == "en; de"
     assert dsdata.tags == "tag1; tag_2; tag-3"
+    assert dsdata.archivalPolicy == "FORCE_EXCLUDE"
+    assert dsdata.allowRoles == "role1; role2"
+
+
+def test_dsdata_with_invalid_archival_policy():
+    "Should raise ValueError if archival_policy is invalid."
+    with pytest.raises(ValueError):
+        DSData(
+            dspath="TEI.xml",
+            dsid="TEI.xml",
+            mimetype="application/xml",
+            rights="GPLv3",
+            archivalPolicy="INVALID_POLICY",
+        )
+
+def test_dsdata_default_values():
+    "Should create a DSData object with default values."
+    dsdata = DSData(
+        dspath="TEI.xml",
+        dsid="TEI.xml",
+        mimetype="application/xml",
+        rights="GPLv3",
+    )
+    assert dsdata.title == ""
+    assert dsdata.description == ""
+    assert dsdata.creator == ""
+    assert dsdata.lang == ""
+    assert dsdata.tags == ""
+    assert dsdata.archivalPolicy == "DEFAULT"
+    assert dsdata.allowRoles == ""
 
 
 @pytest.mark.parametrize("detector", [MinimalDetector(), MagikaDetector()])

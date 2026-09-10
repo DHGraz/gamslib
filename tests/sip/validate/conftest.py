@@ -36,6 +36,8 @@ def make_contentfile_for_sip_json(file_path: Path):
             f"sha256 {hashlib.sha256(file_path.read_bytes()).hexdigest()}",
             f"sha512 {hashlib.sha512(file_path.read_bytes()).hexdigest()}",
         ],
+        "archivalPolicy": "DEFAULT",
+        "contentRestrictions": []
     }
 
 

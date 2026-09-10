@@ -53,6 +53,8 @@ def create_test_object_dir(
             obj_dict[field] = object_id
         elif field == "mainResource" and main_resource is not None:
             obj_dict[field] = main_resource
+        elif field == "archivalPolicy":
+            obj_dict[field] = "DEFAULT"
         else:
             obj_dict[field] = field
     mgr.set_object(gamslib.objectcsv.objectdata.ObjectData(**obj_dict))
@@ -65,6 +67,10 @@ def create_test_object_dir(
                 ds_dict[field] = ds_file_name
             elif field == "mimetype":
                 ds_dict[field] = content_type
+            elif field == "archivalPolicy":
+                ds_dict[field] = "DEFAULT"
+            elif field == "contentRestrictions":
+                ds_dict[field] = "" 
             else:
                 ds_dict[field] = f"{field}_{i}"
             ds_path = object_path / ds_file_name

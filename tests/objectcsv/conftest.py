@@ -26,6 +26,7 @@ def objdata_fixture() -> ObjectData:
         objectType="The objectType",
         mainResource="TEI.xml",
         tags="tag1; tag2",
+        archivalPolicy="DEFAULT"
     )
 
 
@@ -42,6 +43,8 @@ def dsdata_fixture() -> DSData:
         rights="GPLv3",
         lang="en; de",
         tags="tag1; tag_2; tag-3",
+        archivalPolicy="FORCE_EXCLUDE",
+        allowRoles="role1; role2"
     )
 
 

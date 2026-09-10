@@ -90,6 +90,11 @@
         "$schema": {
             "type": "string",
             "description": "The schema version of the SIP."
+        },
+        "archivalPolicy": {
+            "type": "string",
+            "enum": ["DEFAULT", "FORCE_ARCHIVE", "FORCE_EXCLUDE"],
+            "description": "Archival policy for this object."
         }
     },
     
@@ -164,6 +169,14 @@
                     "enum": ["DEFAULT", "FORCE_ARCHIVE", "FORCE_EXCLUDE"],
                     "description": "Archival policy for this content file."
                 },
+                "contentRestrictions": {
+                    "type": "array",
+                    "description": "Roles which are allowed to access the content file",
+                    "items": {
+                        "type": "string",
+                        "description": "A role name"
+                    }
+                },
                 "lang": {
                     "type": "array",
                     "description": "The language(s) of the file.",
@@ -199,7 +212,8 @@
                 "creator",
                 "size",
                 "checksums",
-                "archivalPolicy"
+                "archivalPolicy",
+                "contentRestrictions"
             ],
             "additionalProperties": false
         }

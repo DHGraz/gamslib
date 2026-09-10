@@ -31,6 +31,11 @@ class DSData:
       - rights (str): Rights statement for the datastream.
       - lang (str): Language(s) of the datastream.
       - tags (str): Additional tags for the datastream.
+      - archivalPolicy (str): Archival policy for the datastream. Allowed values are "DEFAULT", "FORCE_ARCHIVE", 
+        and "FORCE_EXCLUDE". Default is "DEFAULT".
+      - allowRoles (str): Content restrictions for the datastream. This is a semi-colon separated 
+            list of roles, which are allowed to access the datastream. If empty, the datastream is public. 
+            If not empty, only users with one of the roles in the list are allowed to access the datastream.
     """
 
     dspath: str
@@ -42,8 +47,11 @@ class DSData:
     rights: str = ""
     lang: str = ""
     tags: str = ""
+    archivalPolicy: str = "DEFAULT"  # pylint: disable=invalid-name
+    allowRoles: str = ""  # pylint: disable=invalid-name
 
     _DATA_FIELD_NAMES: ClassVar[set[str]] = set()
+    ALLOWED_POLICIES: ClassVar[set[str]] = {"DEFAULT", "FORCE_ARCHIVE", "FORCE_EXCLUDE"}
 
     def __post_init__(self):
         """
@@ -137,6 +145,10 @@ class DSData:
             raise ValueError(f"{self.dspath}: mimetype must not be empty")
         if not isinstance(self.rights, str) or not self.rights.strip():
             raise ValueError(f"{self.dspath}: rights must not be empty")
+        if not self.archivalPolicy in self.ALLOWED_POLICIES:
+            raise ValueError(
+                f"{self.dspath}: archivalPolicy must be one of {self.ALLOWED_POLICIES}, but got '{self.archivalPolicy}'"
+            )
 
         for tag in utils.split_entry(self.tags):
             try:

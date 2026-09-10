@@ -128,7 +128,9 @@ def test_datastream_csv_with_missing_column(tmp_path):
     """Creation of ObjectCSVManager should fail if in datastreams.csv a column is missing."""
     # make dicts with all fields as keys and <fieldname>_value as values
     dsdata = {name: f"name: {name}_value" for name in DSData.fieldnames()}
-    objdata = {name: f"name: {name}_value" for name in ObjectData.fieldnames()}
+    # archivalPolicy only allows defined values
+    objdata = {name: f"name: {name}_value" for name in ObjectData.fieldnames() if name != "archivalPolicy"}
+    objdata["archivalPolicy"] = "DEFAULT"
     # remove one column from the dcsv file
     del dsdata["mimetype"]
     obj_ds_file = tmp_path / "object.csv"
@@ -153,7 +155,9 @@ def test_datastream_csv_with_extra_column(tmp_path):
     """Creation of ObjectCSVManager should fail if in datastreams.csv has an extra column."""
     # make dicts with all fields as keys and <fieldname>_value as values
     dsdata = {name: f"name: {name}_value" for name in DSData.fieldnames()}
+    dsdata["extra_column"] = "extra_value"
     objdata = {name: f"name: {name}_value" for name in ObjectData.fieldnames()}
+    objdata["archivalPolicy"] = "DEFAULT"
     # add one column to the ds.csv file
     dsdata["extra_column"] = "extra_value"
     obj_ds_file = tmp_path / "object.csv"

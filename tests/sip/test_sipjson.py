@@ -48,6 +48,8 @@ def get_dummyobjectcsv(tmpdir, datadir):
             rights="rights1",
             lang="en; fr",
             tags="footag; bartag",
+            allowRoles="",
+            archivalPolicy="DEFAULT",
         )
     )
     csv_mgr.add_datastream(
@@ -61,6 +63,8 @@ def get_dummyobjectcsv(tmpdir, datadir):
             rights="rights2",
             lang="de",
             tags="tagfoo",
+            allowRoles="foo;bar",
+            archivalPolicy="FORCE_ARCHIVE",
         )
     )
     return csv_mgr
@@ -105,6 +109,7 @@ def get_sipjson_obj():
                 "91b7852b855c0d16a5daee1436adad79d6c14c1b6a5fb5319723aabd7b7a7"
                 "ef51ad7f8fa6e7"),
             ],
+            archivalPolicy="DEFAULT"
         )
     )
     data.contentFiles.append(
@@ -126,6 +131,7 @@ def get_sipjson_obj():
                 "91b7852b855c0d16a5daee1436adad79d6c14c1b6a5fb5319723aabd7b7a7"
                 "ef51ad7f8fa6e7"),
             ],
+            archivalPolicy="FORCE_ARCHIVE"
         )
     )
     return data
@@ -171,6 +177,7 @@ def test_contentfile():
             "f8fa6e7"
         )
     )
+    assert cf.archivalPolicy == "DEFAULT"
 
 
 def test_sipjson_init_explicit_values():
@@ -268,6 +275,7 @@ def test_from_metadata(dummyobjectcsv):
     assert sip.contentFiles[0].puid == "fmt/11"
     assert "md5" in sip.contentFiles[0].checksums[0]
     assert "sha512" in sip.contentFiles[0].checksums[1]
+    assert sip.contentFiles[0].archivalPolicy == "DEFAULT"
 
     assert sip.contentFiles[1].dsid == "img2.jpg"
     assert sip.contentFiles[1].mimetype == "image/jpg"
@@ -282,6 +290,7 @@ def test_from_metadata(dummyobjectcsv):
     assert sip.contentFiles[1].puid == "fmt/43"
     assert "md5" in sip.contentFiles[0].checksums[0]
     assert "sha512" in sip.contentFiles[0].checksums[1]
+    assert sip.contentFiles[1].archivalPolicy == "FORCE_ARCHIVE"
 
 
 def test_get_json(sipjson_obj):
@@ -319,6 +328,8 @@ def test_get_json(sipjson_obj):
     assert jsondata["$schema"] == gamslib.sip.CURRENT_SIP_JSON_SCHEMA_URL
     assert jsondata["lang"] == ["fr", "de"]
     assert jsondata["contentFiles"][1]["lang"] == ["de"]
+    assert jsondata["contentFiles"][0]["archivalPolicy"] == "DEFAULT"
+    assert jsondata["contentFiles"][1]["archivalPolicy"] == "FORCE_ARCHIVE"
     assert jsondata["contentFiles"][0]["tags"] == ["footag", "bartag"]
     assert jsondata["contentFiles"][1]["tags"] == ["tagfoo"]
     assert jsondata["contentFiles"][0]["puid"] == "fmt/11"
