@@ -730,6 +730,7 @@ class File:
             "creator": sip_data.get("creator", ""),
             "rights": sip_data.get("rights", ""),
             "languages": ";".join(sip_data.get("lang", [])),
+            "puid": sip_data.get("puid"),
         }
         data = cls(
             bucket_id=sip_data["dsid"],

@@ -5,7 +5,7 @@
   "creator": "Gams HSA Project",
   "rights": "https://creativecommons.org/licenses/by-nc/4.0",
   "publisher": "Institut für Sprachwissenschaft, Karl-Franzens-Universität Graz",
-  "archivalPolicy": "DEFAULT",
+  "disableArchiving": false,
   "contentFiles": [
     {
       "size": 849,

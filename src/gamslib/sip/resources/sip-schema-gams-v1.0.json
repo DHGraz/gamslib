@@ -91,10 +91,10 @@
             "type": "string",
             "description": "The schema version of the SIP."
         },
-        "archivalPolicy": {
-            "type": "string",
-            "enum": ["DEFAULT", "FORCE_ARCHIVE", "FORCE_EXCLUDE"],
-            "description": "Archival policy for this object."
+        "disableArchiving": {
+            "type": "boolean",
+            "description": "If set to 'true', object will not be archived at all."
+
         }
     },
     
