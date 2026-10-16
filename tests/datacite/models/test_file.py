@@ -61,8 +61,9 @@ def test_file_from_sip_entry_maps_metadata_and_checksum():
     assert file_entry.metadata["languages"] == "en;de"
 
 
-def test_file_as_dict():
-    "A test to ensure that the File.as_dict() method returns the correct dictionary representation."
+
+def test_file_as_invenio_dict():
+    "A test to ensure that the File.as_invenio_dict() method returns the correct dictionary representation."
     file_entry = File(
         bucket_id="main.pdf",
         mimetype="application/pdf",
@@ -78,7 +79,7 @@ def test_file_as_dict():
         },
     )
 
-    file_dict = file_entry.as_dict()
+    file_dict = file_entry.as_invenio_dict()
 
     assert file_dict["bucket_id"] == "main.pdf"
     assert file_dict["mimetype"] == "application/pdf"

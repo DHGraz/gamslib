@@ -1,10 +1,27 @@
 """
 Models for creating, managing and validating DataCite record elements.
 
-All elements have a as_dict() method to return a dictionary representation
-suitable for the DataCite API.
+All classes here represent a subset of the DataCite metadata schema
+(not fully covered, only the parts we need for GAMS), and are intended
+to be used for creating and managing DataCite records in the context of GAMS.
+
+Each class is derived from AbstractDataCiteElement, which defines the interface
+for DataCite elements. So these methods are available for all elements:eprentation:
+
+  - as_dict(): returns a DataCite JSON dictionary representation of the element.
+  - as_xml(): returns an DataCite XML representation of the element.
+  - as_invenio_dict(): returns a dictionary representation (lxml.etree.Element) of
+    the element as expected by the invenio API.
+
+
+The main class is DataCite, which represents a complete DataCite record and contains
+all the necessary elements to create a valid DataCite record.
+
+The preferred way to create a DataCite record is to use the from_sip() class method of the 
+DataCite class, which takes a SIP JSON dictionary as input and returns a DataCite object.   
 """
 
+from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 import datetime
 import re
@@ -13,10 +30,352 @@ from typing import ClassVar
 import pycountry
 from langcodes import Language as LangCode
 
+from lxml import etree as ET
+
+DEFAULT_PUBLISHER = "GAMS - Geisteswissenschaftliches Asset Management System"
+
+DATACITE_NS = "http://datacite.org/schema/kernel-4"
+XML_NS = "http://www.w3.org/XML/1998/namespace"
+XSI_NS = "http://www.w3.org/2001/XMLSchema-instance"
+
+# we need this for proper serialization of the XML
+NSMAP = {
+    None: DATACITE_NS,  # Default namespace
+    "xsi": XSI_NS,
+    "xml": XML_NS,
+}
+
+DATACITE_SCHEMA_URL = "https://schema.datacite.org/meta/kernel-4/metadata.xsd"
+
+class AbstractDataCiteElement(ABC):
+    """Abstract base class for DataCite elements."""
+
+    @abstractmethod
+    def as_invenio_dict(self) -> dict:
+        """Return a dictionary representation of the element as expected by the invenio API."""
+
+    @abstractmethod
+    def as_dict(self) -> dict:
+        """Return a dictionary representation of the element as expected in DataCite JSON."""
+        raise NotImplementedError("as_dict() is not implemented for this element.")
+
+    @abstractmethod
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        """Return an XML representation of the element."""
+        raise NotImplementedError("as_xml() is not implemented for this element.")
+
 
 @dataclass
-class IdentifierScheme:
-    "A class representing an identifier scheme."
+class LocalizedString(AbstractDataCiteElement):
+    """A class representing a localized string with an optional language code.
+    
+    Args:
+       lang (str): The language code of the string, e.g., "en" for English.
+       value (str): The string value. 
+    """
+
+    lang: str
+    value: str
+
+    def __post_init__(self):
+        """Validate the LocalizedString object after initialization."""
+        if self.lang is None:
+            raise ValueError("lang must not be None.")
+        if self.value is None:
+            raise ValueError("value must not be None.")
+
+        self.lang = self.lang.strip()
+        self.value = self.value.strip()
+        if not self.lang:
+            raise ValueError("lang must not be empty.")
+        if not self.value:
+            raise ValueError("value must not be empty.")
+        # validate the language code using langcodes
+        try:
+            LangCode.get(self.lang)
+        except Exception as e:
+            raise ValueError(f"Invalid language code: {self.lang}. Error: {e}") from e
+
+    def as_invenio_dict(self) -> dict:
+        """Return a dictionary representation of the LocalizedString object as expected by the invenio API."""
+        return {
+            self.lang: self.value,
+        }
+
+    def as_dict(self) -> dict:
+        """Return a dictionary representation of the LocalizedString object as expected in DataCite JSON."""
+        raise NotImplementedError(
+            "as_dict() is not implemented for LocalizedString, because the DataCite JSON "
+            "representation of a LocalizedString is context-dependent. "
+            "Use the Object members (value and lang) directly to construct the DataCite "
+            "JSON representation in the context of the parent object."
+        )
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        """Return an XML representation of the LocalizedString object."""
+        raise NotImplementedError(
+            "as_xml() is not implemented for LocalizedString, because the DataCite XML "
+            "representation of a LocalizedString is context-dependent. "
+            "Use the Object members (value and lang) directly to construct the DataCite "
+            "XML representation in the context of the parent object."
+        )
+
+
+@dataclass
+class Date(AbstractDataCiteElement):
+    """A class representing a date with a required type and an optional date string.
+
+    Args:
+        date (str): The date string, preferably in ISO 8601 format (YYYY-MM-DD).
+        date_type (str): The type of the date (e.g., "Accepted", "Available", "Copyrighted", etc.).
+        date_type_title (LocalizedString | None): An optional localized title for the date type.
+                Will be derived from date_type if not provided.
+        date_information (str | None): An optional description of the date.
+    """
+
+    date: str
+    date_type: str
+    # this is normaly derived from datetype, but we allow it to be set explicitly for flexibility
+    date_type_title: LocalizedString | None = None
+    date_information: str | None = None
+
+    ALLOWED_DATE_TYPES: ClassVar[list[str]] = [
+        "Accepted",
+        "Available",
+        "Copyrighted",
+        "Collected",
+        "Coverage",
+        "Created",
+        "Issued",
+        "Submitted",
+        "Updated",
+        "Valid",
+        "Withdrawn",
+        "Other",
+    ]
+
+    def __post_init__(self):
+        """Validate the Date object after initialization."""
+        if self.date is None or not self.date.strip():
+            raise ValueError("date must not be None or empty.")
+        if self.date_type is None or not self.date_type.strip():
+            raise ValueError("date_type must not be None or empty.")
+        if self.date_type not in self.ALLOWED_DATE_TYPES:
+            raise ValueError(f"date_type must be one of {self.ALLOWED_DATE_TYPES}.")
+
+        if self.date_type_title is not None and not isinstance(
+            self.date_type_title, LocalizedString
+        ):
+            raise ValueError("date_type_title must be a LocalizedString.")
+        if self.date_type_title is None:
+            # set a default date_type_title based on the date_type
+            self.date_type_title = LocalizedString(lang="en", value=self.date_type)
+
+    def as_invenio_dict(self) -> dict:
+        """Return a dictionary representation of the Date object as expected by the invenio API."""
+        # invenio requires both the id and a title
+        data = {
+            "date": self.date,
+            "type": {
+                "id": self.date_type.lower(),
+                "title": self.date_type_title.as_invenio_dict(),
+            },
+            "description": self.date_information,
+        }
+        # invenio expects the type title in lower case
+        for key, value in data["type"]["title"].items():
+            data["type"]["title"][key] = value.lower()
+        return data
+
+    def as_dict(self) -> dict:
+        """Return a dictionary representation of the Date object as expected in DataCite JSON."""
+        data = {
+            "date": self.date,
+            "dateType": self.date_type,
+        }
+        if self.date_information is not None:
+            data["dateInformation"] = self.date_information
+        return data
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        """Return an XML representation of the Date object."""
+        el = (
+            ET.Element(f"{{{DATACITE_NS}}}date", nsmap=NSMAP)
+            if parent is None
+            else ET.SubElement(parent, f"{{{DATACITE_NS}}}date")
+        )
+        el.set("dateType", self.date_type)
+        # WHERE DOES THIS COME FROM? Maybe s shortcut with a different kind of date?
+        # if self.date_type_title is not None:
+        #     el.set(f"{{{XML_NS}}}lang", self.date_type_title.lang)
+        if self.date_information is not None:
+            # this seems a bit hassardious, as description can contain arbitrary text, but we will do it for now
+            el.set("dateInformation", self.date_information)
+        el.text = self.date
+        return el
+
+
+@dataclass
+class Title(AbstractDataCiteElement):
+    """A class representing a title with a required language code and an optional type.
+    
+    Args:
+        title_lstr (LocalizedString): The localized string representing the title.
+        title_type (str | None): The type of the title. 
+            Allowed values are "AlternativeTitle", "Subtitle", "TranslatedTitle", and "Other".
+    """
+
+    title_lstr: LocalizedString
+    title_type: str | None = None
+
+    ALLOWED_TITLE_TYPES: ClassVar[list[str]] = [
+        "AlternativeTitle",
+        "Subtitle",
+        "TranslatedTitle",
+        "Other",
+    ]
+
+    def __init__(self, title: str, lang: str, title_type: str | None = None):
+        """Initialize a Title object with a title and a language code."""
+        # This is handled in LocalizedString, but we want to provide a more specific error message here.
+        if title is None or not title.strip():
+            raise ValueError("title must not be None or empty.")
+        if lang is None or not lang.strip():
+            raise ValueError("lang must not be None or empty.")
+        self.title_lstr = LocalizedString(value=title, lang=lang)
+        if title_type is not None and title_type not in self.ALLOWED_TITLE_TYPES:
+            raise ValueError(f"title_type must be one of {self.ALLOWED_TITLE_TYPES}.")
+        self.title_type = title_type
+
+    @property
+    def title(self) -> str:
+        """Return the title string."""
+        return self.title_lstr.value
+
+    @property
+    def lang(self) -> str:
+        """Return the language code of the title."""
+        return self.title_lstr.lang
+
+    def as_invenio_dict(self) -> dict:
+        """Return a dictionary representation of the Title object as expected by the invenio API."""
+        return self.title_lstr.as_invenio_dict()
+
+    def as_dict(self) -> dict:
+        """Return a dictionary representation of the Title object as expected in DataCite JSON."""
+        data = {
+            "lang": self.title_lstr.lang,
+            "title": self.title_lstr.value,
+        }
+        if self.title_type is not None:
+            data["titleType"] = self.title_type
+        return data
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        """Return an XML representation of the Title object."""
+        el = (
+            ET.Element(f"{{{DATACITE_NS}}}title", nsmap=NSMAP)
+            if parent is None
+            else ET.SubElement(parent, f"{{{DATACITE_NS}}}title", nsmap=NSMAP)
+        )
+        el.set(f"{{{XML_NS}}}lang", self.title_lstr.lang)
+        if self.title_type is not None:
+            el.set("titleType", self.title_type)
+        el.text = self.title_lstr.value
+        return el
+
+
+@dataclass
+class Affiliation(AbstractDataCiteElement):
+    """A class representing an affiliation of a person or organization.
+
+    Args:
+        name (str | None): The name of the affiliation (e.g., "Institute for Advanced Study").
+        identifier (str | None): The identifier of the affiliation (e.g., "https://ror.org/03efmqc40").
+        identifier_scheme (str | None): The scheme of the identifier (e.g., "ROR").
+        scheme_uri (str | None): The URI of the scheme (e.g., "https://ror.org/").
+    """
+
+    name: str | None = None  # "Institute for Advanced Study"
+    identifier: str | None = None  # "https://ror.org/03efmqc40"
+    identifier_scheme: str | None = None  # ROR
+    scheme_uri: str | None = None  # "https://ror.org/"
+
+    # affiliation_id: str | None = None
+
+    ALLOWED_SCHEMES: ClassVar[dict[str, str]] = {
+        "ROR": "https://ror.org/",
+        "ISNI": "https://isni.org/",
+    }
+
+    def __post_init__(self):
+        """Validate the Affiliation object after initialization."""
+        # people may provide the affiliation_identifier_scheme in lowercase, so we normalize it to uppercase
+        if (
+            self.identifier_scheme is not None
+            and self.identifier_scheme.upper() in self.ALLOWED_SCHEMES
+        ):
+            self.identifier_scheme = self.identifier_scheme.upper()
+
+        if self.identifier is None and self.name is None:
+            raise ValueError("At least one of identifier or name must be provided.")
+
+        # set missing values, if possible
+        if self.identifier_scheme and not self.scheme_uri:
+            self.scheme_uri = self.ALLOWED_SCHEMES.get(self.identifier_scheme)
+        if self.scheme_uri and not self.identifier_scheme:
+            for scheme, uri in self.ALLOWED_SCHEMES.items():
+                if uri == self.scheme_uri:
+                    self.identifier_scheme = scheme
+                    break
+
+        if self.identifier and not self.identifier_scheme:
+            raise ValueError(
+                "identifier_scheme must be provided if identifier is provided."
+            )
+        if (
+            self.identifier_scheme
+            and self.identifier_scheme not in self.ALLOWED_SCHEMES
+        ):
+            raise ValueError("identifier_scheme must be one of the allowed schemes.")
+
+    def as_invenio_dict(self) -> dict:
+        """Return a dictionary representation of the Affiliation object."""
+        return {
+            "id": self.identifier,
+            "name": self.name,
+        }
+
+    def as_dict(self) -> dict:
+        """Return a dictionary as expected in DataCite JSON."""
+        return {
+            "affiliationIdentifier": self.identifier,
+            "affiliationIdentifierScheme": self.identifier_scheme,
+            "name": self.name,
+            "schemeURI": self.scheme_uri,
+        }
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        """Return an XML representation of the Affiliation object."""
+        el = (
+            ET.Element(f"{{{DATACITE_NS}}}affiliation", nsmap=NSMAP)
+            if parent is None
+            else ET.SubElement(parent, f"{{{DATACITE_NS}}}affiliation", nsmap=NSMAP)
+        )
+        if self.identifier:
+            el.set("affiliationIdentifier", self.identifier)
+        if self.identifier_scheme:
+            el.set("affiliationIdentifierScheme", self.identifier_scheme)
+        if self.scheme_uri:
+            el.set("schemeURI", self.scheme_uri)
+        if self.name:
+            el.text = self.name
+        return el
+
+
+@dataclass
+class IdentifierScheme(AbstractDataCiteElement):
+    """A class representing an identifier scheme."""
 
     identifier: str
     scheme: str = "other"
@@ -60,47 +419,142 @@ class IdentifierScheme:
                 f"Must be one of {list(self.ALLOWED_SCHEMES.keys())}."
             )
 
-    def as_dict(self) -> dict:
-        "Return a dictionary representation of the IdentifierScheme object."
+    def as_invenio_dict(self) -> dict:
+        "Return a dictionary representation of the IdentifierScheme object as expected by the invenio API."
         return {
             "identifier": self.identifier,
             "scheme": self.scheme,
         }
 
+    def as_dict(self) -> dict:
+        "Return a dictionary representation as expected in DataCite JSON."
+        return {
+            self.scheme: self.identifier,
+        }
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the IdentifierScheme object."
+        el = (
+            ET.Element(f"{{{DATACITE_NS}}}identifier", nsmap=NSMAP)
+            if parent is None
+            else ET.SubElement(parent, f"{{{DATACITE_NS}}}identifier", nsmap=NSMAP)
+        )
+        el.set("identifierType", self.scheme)
+        el.text = self.identifier
+        return el
+
 
 @dataclass
-class Funder:
-    "A class representing a funder."
+class Funder(AbstractDataCiteElement):
+    """A class representing a funder.
 
-    id: str | None = None
+    A funder can be identified by an identifier (e.g., a ROR ID) and/or by a name.
+    At least one of these must be provided.
+    If an identifier is provided, a identifier_type must also be provided to
+    indicate the type of the identifier (e.g., "ror").
+    """
+
     name: str | None = None
+    identifier: str | None = None
+    identifier_type: str | None = None
+
+    ALLOWED_ID_TYPES: ClassVar[list[str]] = [
+        "Crossref Funder ID",
+        "GRID",
+        "ISNI",
+        "ROR",
+        "Other",
+    ]
+
+    @classmethod
+    def normalize_identifier_type(cls, identifier_type: str) -> str:
+        """Fix the identifier_type to match the allowed types.
+
+        Args:
+            identifier_type (str): The identifier type to fix.
+
+        Returns:
+            str: The fixed identifier type.
+        """
+        if "crossref" in identifier_type.lower():
+            return "Crossref Funder ID"
+        if "grid" in identifier_type.lower():
+            return "GRID"
+        if "isni" in identifier_type.lower():
+            return "ISNI"
+        if "ror" in identifier_type.lower():
+            return "ROR"
+        return "other"
 
     def __post_init__(self):
         "Validate the Funder object after initialization."
-        if not self.id and not self.name:
+        if not self.identifier and not self.name:
             raise ValueError("At least one of id or name must be provided.")
+        if self.identifier:
+            if not self.identifier_type:
+                raise ValueError(
+                    "identifier_type must be provided if identifier is provided."
+                )
+            id_type = self.normalize_identifier_type(self.identifier_type)
+            if id_type not in self.ALLOWED_ID_TYPES:
+                raise ValueError(
+                    f"Invalid identifier_type: {self.identifier_type}. "
+                    f"Must be one of {self.ALLOWED_ID_TYPES}."
+                )
+            self.identifier_type = id_type
 
-    def as_dict(self) -> dict:
-        "Return a dictionary representation of the Funder object."
+    def as_invenio_dict(self) -> dict:
+        "Return a dictionary representation of the Funder object as expected by the invenio API."
         data = {
-            "id": self.id,
             "name": self.name,
+            "id": self.identifier,
         }
         return data
 
+    def as_dict(self) -> dict:
+        """Return a dictionary representation of the Funder object as expected in DataCite JSON.
+
+        As the funder is not a entity in DataCite JSON, but part of the FundingReference object,
+        this method is not implemented.
+        """
+        raise NotImplementedError(
+            "as_dict() is not implemented for Funder. "
+            "Use Funding instead which will include the funder information."
+        )
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        """Return an XML representation of the Funder object.
+
+        As the funder is not a entity in DataCite JSON, but part of the Funding object,
+        this method is not implemented.
+        """
+        raise NotImplementedError(
+            "as_xml() is not implemented for Funder. "
+            "Use FundingReference instead which will include the funder information."
+        )
+
 
 @dataclass
-class Award:
+class Award(AbstractDataCiteElement):
     "A class representing an award."
 
-    id: str | None = None
-    title: str | None = None
-    number: str | None = None
-    identifiers: list[IdentifierScheme] = field(default_factory=list)
+    id: str | None = None  # the award id from the cotrolled vocabulary
+    title: LocalizedString | None = None  # The localized title of the award
+    number: str | None = (
+        None  # The code assigned by the funder to a sponsored award (grant).
+    )
+    identifiers: list[IdentifierScheme] = field(
+        default_factory=list
+    )  # idenetifiers for the award
 
     def __post_init__(self):
         "Validate the Award object after initialization."
-        if not self.id or (not self.title and not self.number):
+        # either id must be providesd, or both title and number must be provided
+        if self.title is not None and not isinstance(self.title, LocalizedString):
+            raise ValueError("title must be a LocalizedString.")
+        if self.number is not None and not isinstance(self.number, str):
+            raise ValueError("number must be a string.")
+        if self.id is None and (self.title is None or self.number is None):
             raise ValueError("At least one of id or title and number must be provided.")
 
         # TODO: More validation:
@@ -108,19 +562,35 @@ class Award:
         # sourced from the OpenAIRE grant database, or specified explicitly to allow
         # linking to grants not provided by the grant database.
 
-    def as_dict(self) -> dict:
+    def as_invenio_dict(self) -> dict:
         "Return a dictionary representation of the Award object."
         data = {
             "id": self.id,
-            "title": self.title,
+            "title": self.title.as_invenio_dict() if self.title else None,
             "number": self.number,
-            "identifiers": [identifier.as_dict() for identifier in self.identifiers],
+            "identifiers": [
+                identifier.as_invenio_dict() for identifier in self.identifiers
+            ],
         }
         return data
 
+    def as_dict(self) -> dict:
+        "Return a dictionary representation of the Award object as expected in DataCite JSON."
+        raise NotImplementedError(
+            "as_dict() is not implemented for Award. "
+            "Use Funding instead which will include the award information."
+        )
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the Award object."
+        raise NotImplementedError(
+            "as_xml() is not implemented for Award. "
+            "Use Funding instead which will include the award information."
+        )
+
 
 @dataclass
-class Funding:
+class Funding(AbstractDataCiteElement):
     "A class representing a funding reference."
 
     funder: Funder
@@ -130,24 +600,124 @@ class Funding:
     # The funder subfield is intended to be linked to a customizable vocabulary
     # from Open Funder Registry or ROR.
 
-    def as_dict(self) -> dict:
+    def as_invenio_dict(self) -> dict:
         "Return a dictionary representation of the Funding object."
         data = {
-            "funder": self.funder.as_dict(),
-            "award": self.award.as_dict() if self.award else None,
+            "funder": self.funder.as_invenio_dict(),
+            "award": self.award.as_invenio_dict() if self.award else None,
         }
         return data
 
+    def as_dict(self) -> dict:
+        "Return a dictionary representation of the Funding object as expected in DataCite JSON."
+        data = {
+            "awardTitle": self.award.title.value if self.award else None,
+            "awardNumber": self.award.number if self.award else None,
+            "funderName": self.funder.name,
+            "funderIdentifier": self.funder.identifier,
+            "funderIdentifierType": self.funder.identifier_type,
+        }
+        if self.award and self.award.identifiers:
+            data["awardUri"] = self.award.identifiers[0].identifier
+        return data
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the Funding object."
+        el = (
+            ET.Element(f"{{{DATACITE_NS}}}fundingReference", nsmap=NSMAP)
+            if parent is None
+            else ET.SubElement(
+                parent, f"{{{DATACITE_NS}}}fundingReference", nsmap=NSMAP
+            )
+        )
+        funder_el = ET.SubElement(el, f"{{{DATACITE_NS}}}funderName")
+        funder_el.text = self.funder.name
+        funder_id_el = ET.SubElement(el, f"{{{DATACITE_NS}}}funderIdentifier")
+        funder_id_el.set("funderIdentifierType", self.funder.identifier_type)
+        funder_id_el.text = self.funder.identifier
+        award_number_el = ET.SubElement(el, f"{{{DATACITE_NS}}}awardNumber")
+        if self.award and self.award.identifiers:
+            award_number_el.set("awardURI", self.award.identifiers[0].identifier)
+        award_number_el.text = self.award.number if self.award else None
+        award_title_el = ET.SubElement(el, f"{{{DATACITE_NS}}}awardTitle")
+        award_title_el.text = self.award.title.value if self.award else None
+        return el
+
 
 @dataclass
-class PersonOrOrg:
+class NameIdentifier:
+    "A class representing a name identifier for a person or organization."
+
+    identifier: str
+    identifier_scheme: str
+    scheme_uri: str | None = None
+
+    ALLOWED_SCHEMES: ClassVar[dict[str, str]] = {
+        "ORCID": "https://orcid.org/",
+        "GND": "https://d-nb.info/gnd/",
+        "ISNI": "https://isni.org/",
+        "ROR": "https://ror.org/",
+        # "GRID": "https://www.grid.ac/"
+    }
+
+    def __post_init__(self):
+        "Validate the NameIdentifier object after initialization."
+        if self.identifier_scheme.upper() in self.ALLOWED_SCHEMES:
+            self.identifier_scheme = self.identifier_scheme.upper()
+        # we need a normalized scheme_uri
+        if self.scheme_uri is not None and self.scheme_uri[-1] != "/":
+            self.scheme_uri = self.scheme_uri + "/"
+        if self.identifier_scheme not in self.ALLOWED_SCHEMES:
+            raise ValueError(
+                f"Invalid identifier_scheme: {self.identifier_scheme}. "
+                f"Must be one of {list(self.ALLOWED_SCHEMES.keys())}."
+            )
+        if self.identifier_scheme and self.scheme_uri is None:
+            self.scheme_uri = self.ALLOWED_SCHEMES[self.identifier_scheme]
+        if self.scheme_uri not in self.ALLOWED_SCHEMES.values():
+            raise ValueError(
+                f"Invalid scheme_uri: {self.scheme_uri}. "
+                f"Must be one of {list(self.ALLOWED_SCHEMES.values())}."
+            )
+
+    def as_invenio_dict(self) -> dict:
+        "Return a dictionary representation of the NameIdentifier object."
+        return {
+            "identifier": self.identifier,
+            "scheme": self.identifier_scheme,
+        }
+
+    def as_dict(self) -> dict:
+        "Return a dictionary representation of the NameIdentifier object as expected in DataCite JSON."
+        return {
+            "nameIdentifier": self.identifier,
+            "nameIdentifierScheme": self.identifier_scheme,
+            "schemeURI": self.scheme_uri,
+        }
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the NameIdentifier object."
+        el = (
+            ET.Element(f"{{{DATACITE_NS}}}nameIdentifier", nsmap=NSMAP)
+            if parent is None
+            else ET.SubElement(parent, f"{{{DATACITE_NS}}}nameIdentifier", nsmap=NSMAP)
+        )
+        el.set("nameIdentifierScheme", self.identifier_scheme)
+        if self.scheme_uri:
+            el.set("schemeURI", self.scheme_uri)
+        el.text = self.identifier
+        return el
+
+
+@dataclass
+class PersonOrOrg(AbstractDataCiteElement):
     "A class representing a person or an organization, with methods to parse names and identifiers."
 
     entity_type: str | None = None
     given_name: str | None = None
     family_name: str | None = None
     name: str | None = None
-    identifiers: list[tuple[str, str]] = field(default_factory=list)
+    name_identifiers: list[NameIdentifier] = field(default_factory=list)
 
     PERSONAL_ALLOWED: ClassVar[tuple[str]] = ("ORCID", "GND", "ISNI", "ROR", "GRID")
     ORGANIZATIONAL_ALLOWED: ClassVar[tuple[str]] = ("ROR", "ISNI", "GRID")
@@ -170,39 +740,61 @@ class PersonOrOrg:
 
     def __post_init__(self):
         "Validate the PersonOrOrg object after initialization."
-        if self.entity_type not in ["personal", "organizational"]:
+        self.entity_type = self.entity_type.capitalize() if self.entity_type else None
+        if self.entity_type not in ["Personal", "Organizational"]:
             raise ValueError(
-                f"Invalid entity_type: {self.entity_type}. Must be 'personal' or 'organizational'."
+                f"Invalid entity_type: {self.entity_type}. Must be 'Personal' or 'Organizational'."
             )
-        if self.entity_type == "personal":
+        if self.entity_type == "Personal":
             if not self.given_name or not self.family_name:
-                raise ValueError("Personal type must have given_name and family_name.")
+                raise ValueError(
+                    "'Personal' type must have given_name and family_name."
+                )
             if self.name is None:
                 self.name = f"{self.family_name}, {self.given_name}"
         else:
             if not self.name:
-                raise ValueError("Organizational type must have name.")
+                raise ValueError("'Organizational' type must have name.")
             if self.given_name or self.family_name:
                 raise ValueError(
-                    "Organizational type must not have given_name or family_name."
+                    "'Organizational' type must not have given_name or family_name."
                 )
 
-    def as_dict(self) -> dict:
+    def as_invenio_dict(self) -> dict:
         "Return a dictionary representation of the PersonOrOrg object."
         data = {
-            "type": self.entity_type,
+            # for some reason in the datacite examples this is lower case
+            "type": self.entity_type.lower(),
             "given_name": self.given_name,
             "family_name": self.family_name,
             "name": self.name,
+            "identifiers": [],
         }
-        if self.identifiers:
-            data["identifiers"] = [
-                {"scheme": scheme, "value": value} for scheme, value in self.identifiers
-            ]
+        for identifier in self.name_identifiers:
+            data["identifiers"].append(identifier.as_invenio_dict())
         return data
 
-    def add_identifier(self, identifier_type: str, identifier_value: str):
-        """Add an identifier to the PersonOrOrg object.
+    def as_dict(self) -> dict:
+        "Return a dictionary representation of the PersonOrOrg object as expected in DataCite JSON."
+        raise NotImplementedError(
+            "as_dict() is not implemented for PersonOrOrg. "
+            "Use the parent elements (e.g., Creator) as_dict method instead."
+        )
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the PersonOrOrg object."
+        raise NotImplementedError(
+            "as_xml() is not implemented for PersonOrOrg. "
+            "Use the parent elements (e.g., Creator) as_xml method instead."
+        )
+
+    def add_identifier(
+        self,
+        identifier_scheme: str,
+        identifier_value: str,
+        scheme_uri: str | None = None,
+    ):
+        """Add a Name Identifier to the PersonOrOrg object.
 
         Args:
             identifier_type (str): The type of the identifier (e.g., "ORCID", "GND", "ROR").
@@ -212,21 +804,27 @@ class PersonOrOrg:
         """
         if (
             self.entity_type == "personal"
-            and identifier_type not in self.PERSONAL_ALLOWED
+            and identifier_scheme not in self.PERSONAL_ALLOWED
         ):
             raise ValueError(
-                f"Invalid identifier type for personal: {identifier_type}. "
+                f"Invalid identifier type for personal: {identifier_scheme}. "
                 f"Must be one of {self.PERSONAL_ALLOWED} ."
             )
         if (
             self.entity_type == "organizational"
-            and identifier_type not in self.ORGANIZATIONAL_ALLOWED
+            and identifier_scheme not in self.ORGANIZATIONAL_ALLOWED
         ):
             raise ValueError(
-                f"Invalid identifier type for organizational: {identifier_type}. "
+                f"Invalid identifier type for organizational: {identifier_scheme}. "
                 f"Must be one of {self.ORGANIZATIONAL_ALLOWED} ."
             )
-        self.identifiers.append((identifier_type, identifier_value))
+        self.name_identifiers.append(
+            NameIdentifier(
+                identifier_scheme=identifier_scheme,
+                identifier=identifier_value,
+                scheme_uri=scheme_uri,
+            )
+        )
 
     @classmethod
     def looks_like_a_person_name(cls, name: str) -> bool:
@@ -303,30 +901,64 @@ class PersonOrOrg:
 
 
 @dataclass
-class Creator:
+class Creator(AbstractDataCiteElement):
     "A class representing a creator."
 
     person_or_org: PersonOrOrg
     role: str | None = None
-    affiliations: list = field(default_factory=list)
+    affiliations: list[Affiliation] = field(default_factory=list)
+    name_identifiers: list[IdentifierScheme] = field(default_factory=list)
 
-    def add_affiliation(self, affiliation_id: str = "", name: str = ""):
+    def add_affiliation(self, affiliation: Affiliation):
         "Add an affiliation to the Creator object."
-        if not affiliation_id and not name:
-            raise ValueError("At least one of affiliation_id or name must be provided.")
-        self.affiliations.append((affiliation_id, name))
+        self.affiliations.append(affiliation)
 
-    def as_dict(self) -> dict:
+    def as_invenio_dict(self) -> dict:
         "Return a dictionary representation of the Creator object."
         data = {
-            "person_or_org": self.person_or_org.as_dict(),
+            "person_or_org": self.person_or_org.as_invenio_dict(),
             "role": self.role,
             "affiliations": [],
         }
-        for affiliation_id, aff_name in self.affiliations:
-            if affiliation_id or aff_name:
-                data["affiliations"].append({"id": affiliation_id, "name": aff_name})
+        for affiliation in self.affiliations:
+            data["affiliations"].append(affiliation.as_invenio_dict())
         return data
+
+    def as_dict(self) -> dict:
+        "Return a dictionary representation of the Creator object as expected in DataCite JSON."
+        data = {
+            "name": self.person_or_org.name,
+            "nameType": self.person_or_org.entity_type,
+            "affiliation": [],
+            "nameIdentifiers": [],
+        }
+        if self.person_or_org.entity_type == "Personal":
+            data["givenName"] = self.person_or_org.given_name
+            data["familyName"] = self.person_or_org.family_name
+        for affiliation in self.affiliations:
+            data["affiliation"].append(affiliation.as_dict())
+        for name_identifier in self.person_or_org.name_identifiers:
+            data["nameIdentifiers"].append(name_identifier.as_dict())
+        return data
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the Creator object."
+        el = (
+            ET.Element(f"{{{DATACITE_NS}}}creator", nsmap=NSMAP)
+            if parent is None
+            else ET.SubElement(parent, f"{{{DATACITE_NS}}}creator", nsmap=NSMAP)
+        )
+        creator_name_el = ET.SubElement(el, f"{{{DATACITE_NS}}}creatorName")
+        creator_name_el.set("nameType", self.person_or_org.entity_type)
+        creator_name_el.text = self.person_or_org.name
+        if self.person_or_org.entity_type == "Personal":
+            given_name_el = ET.SubElement(el, f"{{{DATACITE_NS}}}givenName")
+            given_name_el.text = self.person_or_org.given_name
+            family_name_el = ET.SubElement(el, f"{{{DATACITE_NS}}}familyName")
+            family_name_el.text = self.person_or_org.family_name
+        if self.affiliations:
+            self.affiliations[0].as_xml(el)
+        return el
 
     @classmethod
     def from_sip_entry(cls, sip_creator: str):
@@ -344,20 +976,23 @@ class Creator:
         affiliations = []
         creator = cls(person_or_org=person_or_org, role=role)
         for affiliation in affiliations:
-            creator.add_affiliation(
-                affiliation_id=affiliation.get("id", ""),
+            affiliation_obj = Affiliation(
                 name=affiliation.get("name", ""),
+                identifier=affiliation.get("affiliationIdentifier", ""),
+                identifier_scheme=affiliation.get("affiliationIdentifierScheme", ""),
+                scheme_uri=affiliation.get("schemeURI", ""),
             )
+            creator.add_affiliation(affiliation_obj)
         return creator
 
 
 @dataclass
-class Rights:
+class Rights(AbstractDataCiteElement):
     "A class representing rights information."
 
     rights_id: str | None = None
-    title: str | None = None
-    description: str | None = None
+    title: LocalizedString | None = None
+    description: LocalizedString | None = None
     link: str | None = None
 
     def __post_init__(self):
@@ -371,16 +1006,54 @@ class Rights:
             raise ValueError(
                 "At least one of rights_id, title, description, or link must be provided."
             )
+        if self.title is not None and not isinstance(self.title, LocalizedString):
+            raise ValueError("title must be a LocalizedString.")
+        if self.description is not None and not isinstance(
+            self.description, LocalizedString
+        ):
+            raise ValueError("description must be a LocalizedString.")
 
-    def as_dict(self) -> dict:
+        if self.title is None:
+            self._guess_title()
+
+    def as_invenio_dict(self) -> dict:
         "Return a dictionary representation of the Rights object."
         data = {
             "id": self.rights_id,
-            "title": self.title,
-            "description": self.description,
+            "title": {self.title.lang: self.title.value} if self.title else None,
+            "description": {self.description.lang: self.description.value}
+            if self.description
+            else None,
             "link": self.link,
         }
         return data
+
+    def as_dict(self) -> dict:
+        "Return a dictionary representation of the Rights object as expected in DataCite JSON."
+        data = {
+            "rights": self.title.value if self.title else None,
+            "rightsUri": self.link,
+            "rightsIdentifier": self.rights_id,
+            "lang": self.title.lang if self.title else None,
+        }
+        return data
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the Rights object."
+        el = (
+            ET.Element(f"{{{DATACITE_NS}}}rights", nsmap=NSMAP)
+            if parent is None
+            else ET.SubElement(parent, f"{{{DATACITE_NS}}}rights", nsmap=NSMAP)
+        )
+        if self.title:
+            el.set(f"{{{XML_NS}}}lang", self.title.lang)
+            el.text = self.title.value
+        if self.rights_id:
+            el.set("rightsIdentifier", self.rights_id)
+
+        if self.link:
+            el.set("rightsURI", self.link)
+        return el
 
     @classmethod
     def from_sip_entry(cls, sip_rights: str):
@@ -392,25 +1065,87 @@ class Rights:
         """
         m = re.match(r"^(.*?)\((.*)\)$", sip_rights)
         if m:
-            title, link = m.groups()
-            return cls(title=title.strip(), link=link.strip())
-        return cls(title=sip_rights.strip())
+            rights_id, link = m.groups()
+            return cls(rights_id=rights_id.strip(), link=link.strip())
+        return cls(rights_id=sip_rights.strip())
+
+    def _guess_title(self):
+        """Guess the title of the rights from the rights_id or link."""
+        match self.rights_id:
+            case "CC-BY-4.0":
+                self.title = LocalizedString(
+                    lang="en",
+                    value="Creative Commons Attribution 4.0 International License",
+                )
+            case "CC-BY-SA-4.0":
+                self.title = LocalizedString(
+                    lang="en",
+                    value="Creative Commons Attribution-ShareAlike 4.0 International License",
+                )
+            case "CC-BY-NC-4.0":
+                self.title = LocalizedString(
+                    lang="en",
+                    value="Creative Commons Attribution-NonCommercial 4.0 International License",
+                )
+            case "CC-BY-ND-4.0":
+                self.title = LocalizedString(
+                    lang="en",
+                    value="Creative Commons Attribution-NoDerivatives 4.0 International License",
+                )
+            case "CC-BY-NC-SA-4.0":
+                self.title = LocalizedString(
+                    lang="en",
+                    value="Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License",
+                )
+            case "CC-BY-NC-ND-4.0":
+                self.title = LocalizedString(
+                    lang="en",
+                    value="Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License",
+                )
+            case "CC0-1.0":
+                self.title = LocalizedString(
+                    lang="en",
+                    value="Creative Commons CC0 1.0 Universal Public Domain Dedication",
+                )
+            case _:
+                if self.rights_id:
+                    self.title = LocalizedString(lang="en", value=self.rights_id)
+                elif self.link:
+                    self.title = LocalizedString(lang="en", value=self.link)
+                else:
+                    self.title = LocalizedString(lang="en", value="Unknown Rights")
 
 
 @dataclass
-class Subject:
-    "A class representing a subject."
+class Subject(AbstractDataCiteElement):
+    """A class representing a subject.
 
+    Subject is optional. Invenio only supports subject_id and/or subject.
+    DataCite additionally supports subjectScheme, schemeURI, classificationCode, and valueURI,
+    this is why I've included them here, even if i doubt they will be used in practice.
+    """
+
+    # The identifier for the subject. typically an URI or a controlled vocabulary term.
     subject_id: str | None = None
     subject: str | None = None
+    # The name of the subject scheme or classification code or authority if one is used.
+    # something like Library of Congress Subject Headings (LCSH)
+    subject_scheme: str | None = None
+    # Something like  https://id.loc.gov/authorities/subjects.html
+    scheme_uri: str | None = None
+    # The classification code used for the subject term in the subject scheme.
+    classification_code: str | None = None
+    # The language of the subject term, if applicable. This is typically a BCP 47 language code.
+    lang: str | None = None
 
     def __post_init__(self):
+        # this is very invenio specific, but we need to have at least
+        # one of subject_id or subject for invenio to work. DataCite allows
+        # for more flexibility, but we will stick to the invenio requirements here.
         if not self.subject_id and not self.subject:
             raise ValueError("At least one of id or subject must be provided.")
-        if self.subject_id is not None and self.subject is not None:
-            raise ValueError("Only one of subject_id or subject can be provided.")
 
-    def as_dict(self) -> dict:
+    def as_invenio_dict(self) -> dict:
         "Return a dictionary representation of the Subjects object."
         data = {
             "id": self.subject_id,
@@ -418,9 +1153,40 @@ class Subject:
         }
         return data
 
+    def as_dict(self) -> dict:
+        "Return a dictionary representation of the Subject object as expected in DataCite JSON."
+        return {
+            "subject": self.subject,
+            "subjectScheme": self.subject_scheme,
+            "schemeURI": self.scheme_uri,
+            "valueURI": self.subject_id,
+            "lang": self.lang,
+            "classificationCode": self.classification_code,
+        }
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the Subject object."
+        el = (
+            ET.Element(f"{{{DATACITE_NS}}}subject", nsmap=NSMAP)
+            if parent is None
+            else ET.SubElement(parent, f"{{{DATACITE_NS}}}subject", nsmap=NSMAP)
+        )
+        if self.subject_id:
+            el.set("valueURI", self.subject_id)
+        if self.subject_scheme:
+            el.set("subjectScheme", self.subject_scheme)
+        if self.scheme_uri:
+            el.set("schemeURI", self.scheme_uri)
+        if self.classification_code:
+            el.set("classificationCode", self.classification_code)
+        if self.lang:
+            el.set(f"{{{XML_NS}}}lang", self.lang)
+        el.text = self.subject
+        return el
+
 
 @dataclass
-class Language:
+class Language(AbstractDataCiteElement):
     "A class representing a language."
 
     language_id: str | None = None
@@ -432,12 +1198,41 @@ class Language:
             if code is None:
                 raise ValueError(f"Invalid ISO 639-3 code: {self.language_id}")
 
-    def as_dict(self) -> dict:
+    def as_bcp47(self) -> str:
+        "Return the BCP 47 language code for the stored ISO 639-3 value."
+        if self.language_id is None:
+            raise ValueError("language_id must not be None.")
+
+        code = pycountry.languages.get(alpha_3=self.language_id)
+        if code is None:
+            code = pycountry.languages.get(alpha_2=self.language_id)
+        if code is None:
+            return self.language_id
+
+        return getattr(code, "alpha_2", None) or self.language_id
+
+    def as_invenio_dict(self) -> dict:
         "Return a dictionary representation of the Language object."
         data = {
             "id": self.language_id,
         }
         return data
+
+    def as_dict(self) -> dict:
+        "Return a dictionary representation of the Language object as expected in DataCite JSON."
+        return {
+            "language": self.language_id,
+        }
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the Language object."
+        el = (
+            ET.Element(f"{{{DATACITE_NS}}}language", nsmap=NSMAP)
+            if parent is None
+            else ET.SubElement(parent, f"{{{DATACITE_NS}}}language", nsmap=NSMAP)
+        )
+        el.text = self.language_id
+        return el
 
     @classmethod
     def from_bcp47(cls, bcp47_code: str):
@@ -493,61 +1288,510 @@ class Language:
 
 
 @dataclass
-class Metadata:
+class Identifier(AbstractDataCiteElement):
+    """A class representing a document identifier.
+
+    It seems, that DataCity only allows 'DOI' as scheme. This class is more flexible
+    and allows 'hdl' and 'other/None' as well. But this might not be valid.
+    """
+
+    # to be datacite compatible, we need to have a scheme and an identifier.
+    # The scheme is optional, but if not provided, we will try to
+    #  guess it from the identifier.
+    identifier: str
+    scheme: str | None = None  # currently supported: "handle", "doi", "other"
+
+    def __post_init__(self):
+        "Validate the Identifier object after initialization and set scheme if necessary."
+        # try to detect the scheme from the identifier if not provided. We support "hdl" and "doi" schemes.
+        if self.scheme is None:
+            parts = self.identifier.split(":", 1)
+            if len(parts) == 2:
+                self.identifier = parts[1].strip()
+                if parts[0].strip().lower() in ("hdl", "handle"):
+                    self.scheme = "hdl"
+                    self.identifier = parts[1].strip()
+                elif parts[0].strip().lower() in ("doi", "digital object identifier"):
+                    self.scheme = "DOI"
+                elif parts[0].strip().lower() in ("other",):
+                    self.scheme = "other"
+            else:
+                self.scheme = "other"
+        elif self.scheme.lower() in ("hdl", "handle"):
+            self.scheme = "hdl"
+        elif self.scheme.lower() in ("doi", "DOI", "digital object identifier"):
+            self.scheme = "DOI"
+        if self.scheme not in ("hdl", "DOI", "other"):
+            raise ValueError(
+                f"Invalid identifier scheme: {self.scheme}. "
+                "Supported schemes are 'hdl', 'doi' or None."
+            )
+
+    def as_invenio_dict(self) -> dict:
+        "Return a dictionary representation of the IdentifierScheme object."
+        return {"identifier": self.identifier, "scheme": self.scheme}
+
+    def as_dict(self) -> dict:
+        "Return a DataCite dictionary representation of the identifier."
+        return {self.scheme: self.identifier}
+
+    def as_xml(self, parent: ET.Element | None = None, tagename="identifier") -> ET.Element:
+        "Return an XML representation of the IdentifierScheme object."
+        el = (
+            ET.Element(f"{{{DATACITE_NS}}}{tagename}", nsmap=NSMAP)
+            if parent is None
+            else ET.SubElement(parent, f"{{{DATACITE_NS}}}{tagename}", nsmap=NSMAP)
+        )
+        if self.scheme in ("hdl", "DOI"):
+            el.set("identifierType", self.scheme)
+        el.text = self.identifier
+        return el
+
+
+@dataclass
+class ResourceType(AbstractDataCiteElement):
+    "A class representing a resource type."
+
+    resource_type_id: str
+    resource_type_general: str | None = None
+
+    ALLOWED_GENERAL_RESOURCE_TYPES: ClassVar[tuple[str]] = (
+        "Audiovisual",
+        "Award",
+        "Book",
+        "BookChapter",
+        "Collection",
+        "ComputationalNotebook",
+        "ConferencePaper",
+        "ConferenceProceeding",
+        "DataPaper",
+        "Dataset",
+        "Dissertation",
+        "Event",
+        "Image",
+        "InteractiveResource",
+        "Instrument",
+        "Journal",
+        "JournalArticle",
+        "Model",
+        "OutputManagementPlan",
+        "PeerReview",
+        "PhysicalObject",
+        "Poster",
+        "Preprint",
+        "Presentation",
+        "Project",
+        "Report",
+        "Service",
+        "Software",
+        "Sound",
+        "Standard",
+        "StudyRegistration",
+        "Text",
+        "Workflow",
+        "Other",
+    )
+
+    def __post_init__(self):
+        "Validate the ResourceType object after initialization."
+        # check for allowd values. In case the general type was not set explicitly,
+        # we will set it to the _id value, because datacite expects both.
+        if self.resource_type_general is None:
+            self.resource_type_general = self.resource_type_id
+            if self.resource_type_id not in self.ALLOWED_GENERAL_RESOURCE_TYPES:
+                raise ValueError(
+                    f"Invalid resource_type_id: {self.resource_type_id}. "
+                    f"Must be one of {self.ALLOWED_GENERAL_RESOURCE_TYPES}."
+                )
+        elif self.resource_type_general not in self.ALLOWED_GENERAL_RESOURCE_TYPES:
+            raise ValueError(
+                f"Invalid resource_type_general: {self.resource_type_general}. "
+                f"Must be one of {self.ALLOWED_GENERAL_RESOURCE_TYPES}."
+            )
+
+    def as_invenio_dict(self) -> dict:
+        "Return a dictionary representation of the ResourceType object."
+        return {
+            "id": self.resource_type_general,
+        }
+
+    def as_dict(self) -> dict:
+        "Return a dictionary representation of the ResourceType object as expected in DataCite JSON."
+        return {
+            "resourceType": self.resource_type_id,
+            "resourceTypeGeneral": self.resource_type_general,
+        }
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the ResourceType object."
+        el = (
+            ET.Element(f"{{{DATACITE_NS}}}resourceType", nsmap=NSMAP)
+            if parent is None
+            else ET.SubElement(parent, f"{{{DATACITE_NS}}}resourceType", nsmap=NSMAP)
+        )
+        if self.resource_type_general:
+            el.set("resourceTypeGeneral", self.resource_type_general)
+        el.text = self.resource_type_id
+        return el
+
+
+@dataclass
+class Description(AbstractDataCiteElement):
+    """A class representing a description.
+
+    Description is optional. Invenio only supports description and descriptionType.
+
+    Args:
+        description (LocalizedString): The description text.
+        description_type (str): The type of the description. Must be one of the allowed types.
+            If not set, defaults to "Other".
+            Allowed types are: "Abstract", "Methods", "SeriesInformation", "TableOfContents", "TechnicalInfo", "Other".
+    """
+
+    description: LocalizedString
+    description_type: str = "Other"
+
+    ALLOWED_DESCRIPTION_TYPES: ClassVar[tuple[str]] = (
+        "Abstract",
+        "Methods",
+        "SeriesInformation",
+        "TableOfContents",
+        "TechnicalInfo",
+        "Other",
+    )
+
+    def __post_init__(self):
+        "Validate the Description object after initialization."
+        if self.description_type not in self.ALLOWED_DESCRIPTION_TYPES:
+            raise ValueError(
+                f"Invalid description_type: {self.description_type}. "
+                f"Must be one of {self.ALLOWED_DESCRIPTION_TYPES}."
+            )
+
+    def as_invenio_dict(self) -> dict:
+        "Return a dictionary representation of the Description object."
+        return self.description.value
+
+    def as_dict(self) -> dict:
+        "Return a dictionary representation of the Description object as expected in DataCite JSON."
+        return {
+            "lang": self.description.lang,
+            "description": self.description.value,
+            "descriptionType": self.description_type,
+        }
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the Description object."
+        el = (
+            ET.Element(f"{{{DATACITE_NS}}}description", nsmap=NSMAP)
+            if parent is None
+            else ET.SubElement(parent, f"{{{DATACITE_NS}}}description", nsmap=NSMAP)
+        )
+        el.set(f"{{{XML_NS}}}lang", self.description.lang)
+        if self.description_type:
+            el.set("descriptionType", self.description_type)
+        el.text = self.description.value
+        return el
+
+
+@dataclass
+class Contributor(AbstractDataCiteElement):
+    "A class representing a contributor."
+
+    contributor_type: str
+    person_or_org: PersonOrOrg
+    affiliations: list[Affiliation] = field(default_factory=list)
+    name_identifiers: list[IdentifierScheme] = field(default_factory=list)
+    lang: str | None = None  # The language of the contributor name.
+
+    ALLOWED_CONTRIBUTOR_TYPES: ClassVar[tuple[str]] = (
+        "ContactPerson",
+        "DataCollector",
+        "DataCurator",
+        "DataManager",
+        "Distributor",
+        "Editor",
+        "HostingInstitution",
+        "Producer",
+        "ProjectLeader",
+        "ProjectManager",
+        "ProjectMember",
+        "RegistrationAgency",
+        "RegistrationAuthority",
+        "RelatedPerson",
+        "Researcher",
+        "ResearchGroup",
+        "RightsHolder",
+        "Sponsor",
+        "Supervisor",
+        "Translator",
+        "WorkPackageLeader",
+        "Other",
+    )
+
+    def __post_init__(self):
+        "Validate the Contributor object after initialization."
+        # ContriburorType is mandatory
+
+        if (
+            self.contributor_type is not None
+            and self.contributor_type not in self.ALLOWED_CONTRIBUTOR_TYPES
+        ):
+            raise ValueError(
+                f"Invalid contributor_type: {self.contributor_type}. "
+                f"Must be one of {self.ALLOWED_CONTRIBUTOR_TYPES}."
+            )
+
+    def add_affiliation(self, affiliation: Affiliation):
+        "Add an affiliation to the Contributor object."
+        self.affiliations.append(affiliation)
+
+    def add_name_identifier(self, name_identifier: IdentifierScheme):
+        "Add a name identifier to the Contributor object."
+        self.name_identifiers.append(name_identifier)
+
+    def as_invenio_dict(self) -> dict:
+        "Return a dictionary representation of the Contributor object."
+        data = {
+            "person_or_org": self.person_or_org.as_invenio_dict(),
+            "role": {"id": self.contributor_type},
+            "affiliations": [],
+        }
+        for affiliation in self.affiliations:
+            data["affiliations"].append(affiliation.as_invenio_dict())
+        # There seems to be a mismatch between the Contributor and PersonOrOrg classes regarding name identifiers.
+        # The Contributor class has a list of name_identifiers, but the PersonOrOrg class also has a list of
+        # name_identifiers.
+        # Depending on the intended design, you might want to clarify where the name identifiers should be stored.
+        # For now, I will include both in the invenio dict representation.
+        for name_identifier in self.name_identifiers:
+            data["person_or_org"]["identifiers"].append(
+                name_identifier.as_invenio_dict()
+            )
+        return data
+
+    def as_dict(self) -> dict:
+        "Return a dictionary representation of the Contributor object as expected in DataCite JSON."
+        data = {
+            "name": self.person_or_org.name,
+            "nameType": self.person_or_org.entity_type,
+            "affiliation": [],
+            "nameIdentifiers": [],
+            "contributorType": self.contributor_type,
+        }
+        if self.lang:
+            data["lang"] = self.lang
+        if self.person_or_org.entity_type == "Personal":
+            data["givenName"] = self.person_or_org.given_name
+            data["familyName"] = self.person_or_org.family_name
+        for affiliation in self.affiliations:
+            data["affiliation"].append(affiliation.as_dict())
+        for name_identifier in self.person_or_org.name_identifiers:
+            data["nameIdentifiers"].append(name_identifier.as_dict())
+        return data
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the Contributor object."
+        el = (
+            ET.Element(f"{{{DATACITE_NS}}}contributor", nsmap=NSMAP)
+            if parent is None
+            else ET.SubElement(parent, f"{{{DATACITE_NS}}}contributor", nsmap=NSMAP)
+        )
+        el.set("contributorType", self.contributor_type)
+
+        # Add the contributor name
+        contributor_name_el = ET.SubElement(
+            el, f"{{{DATACITE_NS}}}contributorName", nsmap=NSMAP
+        )
+        contributor_name_el.set("nameType", self.person_or_org.entity_type)
+        contributor_name_el.text = self.person_or_org.name
+        if self.lang:
+            contributor_name_el.set(f"{{{XML_NS}}}lang", self.lang or "en")
+
+        if self.person_or_org.entity_type == "Personal":
+            given_name_el = ET.SubElement(
+                el, f"{{{DATACITE_NS}}}givenName", nsmap=NSMAP
+            )
+            given_name_el.text = self.person_or_org.given_name
+            family_name_el = ET.SubElement(
+                el, f"{{{DATACITE_NS}}}familyName", nsmap=NSMAP
+            )
+            family_name_el.text = self.person_or_org.family_name
+
+        for identifier in self.person_or_org.name_identifiers:
+            name_identifiers_el = ET.SubElement(
+                el, f"{{{DATACITE_NS}}}nameIdentifier", nsmap=NSMAP
+            )
+            name_identifiers_el.set(
+                "nameIdentifierScheme", identifier.identifier_scheme
+            )
+            name_identifiers_el.set("schemeURI", identifier.scheme_uri)
+            name_identifiers_el.text = identifier.identifier
+
+        for affiliation in self.affiliations:
+            affiliation_el = ET.SubElement(
+                el, f"{{{DATACITE_NS}}}affiliation", nsmap=NSMAP
+            )
+            affiliation_el.set("affiliationIdentifier", affiliation.identifier)
+            affiliation_el.set(
+                "affiliationIdentifierScheme", affiliation.identifier_scheme
+            )
+            affiliation_el.set("schemeURI", affiliation.scheme_uri)
+            affiliation_el.text = affiliation.name
+        return el
+
+
+@dataclass
+class Metadata(AbstractDataCiteElement):
     "A class representing the subset of metadata for a DataCite record, we can provide."
 
     # required
-    resource_type_id: str
-    title: str
+    persistent_identifier: Identifier
+    resource_type_id: ResourceType
+    title: Title
     publication_date: str | None = None
-    creators: list = field(default_factory=list)
+    creators: list[Creator] = field(default_factory=list)
+    titles: list[Title] = field(
+        default_factory=list
+    )  # all titles: main title + alternative titles
     # optional
-    publisher: str = "GAMS - Geisteswissenschaftliches Asset Management System"
-    description: str = ""
+    publisher: str = DEFAULT_PUBLISHER
+    descriptions: list[Description] = field(default_factory=list)
     rights: list[Rights] = field(default_factory=list)
-    contributors: list = field(default_factory=list)
+    contributors: list[PersonOrOrg] = field(default_factory=list)
     subjects: list[Subject] = field(default_factory=list)
-    languages: list = field(default_factory=list)
-    alternative_identifiers: list[dict[str, str]] = field(default_factory=list)
+    languages: list[Language] = field(default_factory=list)
+    alternative_identifiers: list[Identifier] = field(default_factory=list)
     fundings: list[Funding] = field(default_factory=list)
+    dates: list[Date] = field(default_factory=list)
 
     def __post_init__(self):
-        self.title = self.title.strip()
-        if self.title == "":
-            raise ValueError("Title must not be empty.")
+        if not isinstance(self.resource_type_id, ResourceType):
+            raise ValueError("resource_type_id must be a ResourceType object.")
+        if not isinstance(self.title, Title):
+            raise ValueError("title must be a Title object.")
+        if (
+            not isinstance(self.publication_date, str)
+            and self.publication_date is not None
+        ):
+            raise ValueError("publication_date must be a string or None.")
         if self.publication_date is None:
             self.publication_date = datetime.datetime.now(tz=datetime.UTC).strftime(
                 "%Y-%m-%d"
             )
+        self.titles.append(self.title)
 
-    def as_dict(self) -> dict:
+    def as_invenio_dict(self) -> dict:
         "Return a dictionary representation of the Metadata object."
-        # At least one contributor is required by DataCite, but we normally set
-        # contributors after initialization so we cannot validate in __post_init__.
-        # This is why we do it here.
-        if not self.creators:
-            raise ValueError("At least one creator is required.")
         data = {
-            "resource_type_id": {"id": self.resource_type_id},
-            "title": self.title,
+            "resource_type": self.resource_type_id.as_invenio_dict(),
+            "title": self.title.as_invenio_dict(),
             "publication_date": self.publication_date,
-            "creators": [creator.as_dict() for creator in self.creators],
-            "description": self.description,
+            "creators": [creator.as_invenio_dict() for creator in self.creators],
+            "description": self.descriptions[0].as_invenio_dict()
+            if self.descriptions
+            else "",
             "publisher": self.publisher,
-            "rights": [right.as_dict() for right in self.rights],
+            "rights": [right.as_invenio_dict() for right in self.rights],
             "contributors": [
-                contributor.as_dict() for contributor in self.contributors
+                contributor.as_invenio_dict() for contributor in self.contributors
             ],
-            "subjects": [subject.as_dict() for subject in self.subjects],
-            "languages": [language.as_dict() for language in self.languages],
-            # It seems that in the API format this is called 'pids' instead of
-            # 'alternative_identifiers'.
+            "subjects": [subject.as_invenio_dict() for subject in self.subjects],
+            "languages": [language.as_invenio_dict() for language in self.languages],
+            # "pids" is the place to put externally created identifiers, like DOI or Handle.
             # https://inveniordm.docs.cern.ch/reference/rest_api_drafts_records/#providing-your-own-pid
-            "pids": self._alternative_identifiers_as_pids(),
-            "fundings": [funding.as_dict() for funding in self.fundings],
+            "pids": [self.persistent_identifier.as_dict()],
+            "alternative_identifiers": [
+                alt_id.as_invenio_dict() for alt_id in self.alternative_identifiers
+            ],
+            "fundings": [funding.as_invenio_dict() for funding in self.fundings],
+            "dates": [date.as_invenio_dict() for date in self.dates],
         }
 
         return data
+
+    def as_dict(self) -> dict:
+        "Return a dictionary representation of the Metadata object as expected in DataCite JSON."
+        data = {
+            "identifier": self.persistent_identifier.as_dict(),
+            "creators": [creator.as_dict() for creator in self.creators],
+            "resourceType": self.resource_type_id.as_dict(),
+            "title": [title.as_dict() for title in self.titles],
+            "publicationYear": self.publication_date.split("-")[0],
+            "descriptions": [description.as_dict() for description in self.descriptions]
+            if self.descriptions
+            else [],
+            "publisher": self.publisher,
+            "rightsList": [right.as_dict() for right in self.rights],
+            "subjects": [subject.as_dict() for subject in self.subjects],
+            "language": self.languages[0].language_id if self.languages else None,
+            "contributors": [
+                contributor.as_dict() for contributor in self.contributors
+            ],
+            "alternateIdentifier": [
+                {
+                    "alternateIdentifier": alt_id.identifier,
+                    "alternateIdentifierType": alt_id.scheme,
+                }
+                for alt_id in self.alternative_identifiers
+            ],
+            "fundingReferences": [funding.as_dict() for funding in self.fundings],
+            "dates": [date.as_dict() for date in self.dates],
+        }
+        return data
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the Metadata object."
+        el = (
+            ET.Element(f"{{{DATACITE_NS}}}resource", nsmap=NSMAP)
+            if parent is None
+            else ET.SubElement(parent, f"{{{DATACITE_NS}}}resource")
+        )
+        el.set(f"{{{XSI_NS}}}schemaLocation", f"{DATACITE_NS} {DATACITE_SCHEMA_URL}")
+        self.resource_type_id.as_xml(el)
+        self.persistent_identifier.as_xml(el)
+        if self.creators:
+            creators_el = ET.SubElement(el, f"{{{DATACITE_NS}}}creators")
+            for creator in self.creators:
+                creator.as_xml(creators_el)
+        for contributor in self.contributors:
+            contributor.as_xml(el)
+        titles = ET.SubElement(el, f"{{{DATACITE_NS}}}titles")
+        for title in self.titles:
+            title.as_xml(titles)
+        if self.publication_date:
+            pub_date_el = ET.SubElement(el, f"{{{DATACITE_NS}}}publicationYear")
+            pub_date_el.text = self.publication_date.split("-")[0]
+        if self.contributors:
+            contributors_el = ET.SubElement(el, f"{{{DATACITE_NS}}}contributors")
+            for contributor in self.contributors:
+                contributor.as_xml(contributors_el)
+        for description in self.descriptions:
+            description.as_xml(el)
+        if self.dates:
+            dates_el = ET.SubElement(el, f"{{{DATACITE_NS}}}dates")
+            for date in self.dates:
+                date.as_xml(dates_el)
+        if self.languages:
+            lang_el = ET.SubElement(el, f"{{{DATACITE_NS}}}language")
+            lang_el.text = self.languages[0].as_bcp47()
+        if self.rights:
+            rights_list_el = ET.SubElement(el, f"{{{DATACITE_NS}}}rightsList")
+            for right in self.rights:
+                right.as_xml(rights_list_el)
+        if self.subjects:
+            subjects_el = ET.SubElement(el, f"{{{DATACITE_NS}}}subjects")
+            for subject in self.subjects:
+                subject.as_xml(subjects_el)
+        if self.fundings:
+            fundings_el = ET.SubElement(el, f"{{{DATACITE_NS}}}fundingReferences")
+            for funding in self.fundings:
+                funding.as_xml(fundings_el)
+        if self.alternative_identifiers:
+            alt_ids_el = ET.SubElement(el, f"{{{DATACITE_NS}}}alternateIdentifiers")
+            for alt_id in self.alternative_identifiers:
+                alt_id.as_xml(alt_ids_el, "alternateIdentifier")
+        return el
 
     def add_creators(self, all_creators: str):
         "Add creators to the metadata."
@@ -555,20 +1799,25 @@ class Metadata:
         for creator in creators:
             self.creators.append(Creator.from_sip_entry(creator))
 
-    def add_subject(self, subject_id: str | None = None, subject: str | None = None):
-        """Add a subject to the metadata.
-
-        Either a subject_id or a subject must be provided.
+    def add_description(
+        self, description: str, lang: str = "eng", description_type: str = "Other"
+    ):
+        """Add a description to the metadata.
 
         Args:
-            subject_id (str): The identifier for the subject. typically an
-                URI or a controlled vocabulary term.
-            subject (str): A custom keyword.
-        Raises:
-            ValueError: If neither subject_id nor subject is provided, or if
-                both are provided.
+            description (str): The description text.
+            lang (str): The language code for the description. Defaults to "eng".
+            description_type (str): The type of the description. Defaults to "Other". Allowed
+                types are: "Abstract", "Methods", "SeriesInformation", "TableOfContents",
+                "TechnicalInfo", "Other".
         """
-        self.subjects.append(Subject(subject_id=subject_id, subject=subject))
+        self.descriptions.append(
+            Description(LocalizedString(value=description, lang=lang), description_type)
+        )
+
+    def add_subject(self, subject: Subject):
+        "Add a subject to the metadata."
+        self.subjects.append(subject)
 
     def set_rights(self, rights: str):
         "Set the rights for the metadata."
@@ -577,6 +1826,8 @@ class Metadata:
 
     def set_languages(self, languages: str):
         "Set the languages for the metadata."
+        # TODO: This should be split into 2 methods? A generic ands a from_sip or so
+        # might be useful for other such methods, too
         if not languages:
             return
 
@@ -586,11 +1837,46 @@ class Metadata:
                 continue
             self.languages.append(Language.from_bcp47(stripped_lang))
 
+    def add_date(
+        self,
+        date: str,
+        date_type: str,
+        date_type_title: str | None = None,
+        date_information: str | None = None,
+    ):
+        """Add a date to the metadata.
+
+        Args:
+            date (str): The date. Preferably in YYYY-MM-DD format. But eg. years or intervals are also allowed.
+            date_type (str): The type of the date. Must be one of the allowed types.
+            date_type_title (str | None): The title of the date type. Optional. Only used by Invenio
+            date_information (str | None): Additional information about the date. Optional. Eg the date in
+                original format.
+        """
+        self.dates.append(
+            Date(
+                date=date,
+                date_type=date_type,
+                date_type_title=date_type_title,
+                date_information=date_information,
+            )
+        )
+
+    def add_title(self, title: str, lang: str = "eng", title_type: str | None = None):
+        """Set the title for the metadata.
+
+        Args:
+            title (str): The title of the resource.
+            lang (str): The language code for the title. Defaults to "eng".
+            title_type (str | None): The type of the title. Defaults to None.
+        """
+        self.titles.append(Title(title, lang, title_type))
+
     def add_alternative_identifier(self, identifier: str, scheme: str):
         "Add an alternative identifier to the metadata."
-        self.alternative_identifiers.append(
-            IdentifierScheme(identifier=identifier, scheme=scheme)
-        )
+        id_obj = Identifier(identifier=identifier, scheme=scheme)
+        if id_obj not in self.alternative_identifiers:
+            self.alternative_identifiers.append(id_obj)
 
     def add_funding(self, funder: Funder, award: Award | None = None):
         "Add a funding reference to the metadata."
@@ -608,7 +1894,7 @@ class Metadata:
 
 
 @dataclass
-class AccessEmbargo:
+class AccessEmbargo(AbstractDataCiteElement):
     "A class representing an embargo on access."
 
     active: bool
@@ -627,7 +1913,7 @@ class AccessEmbargo:
                     f"Invalid 'until' date format: {self.until}. Expected YYYY-MM-DD."
                 ) from exp
 
-    def as_dict(self) -> dict:
+    def as_invenio_dict(self) -> dict:
         "Return a dictionary representation of the AccessEmbargo object."
         data = {
             "active": self.active,
@@ -636,9 +1922,19 @@ class AccessEmbargo:
         }
         return data
 
+    def as_dict(self) -> dict:
+        "Return a dictionary representation of the AccessEmbargo object as expected in DataCite JSON."
+        # TODO!
+        raise NotImplementedError("as_dict() is not implemented for AccessEmbargo.")
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the AccessEmbargo object."
+        # TODO
+        raise NotImplementedError("as_xml() is not implemented for AccessEmbargo.")
+
 
 @dataclass
-class Access:
+class Access(AbstractDataCiteElement):
     """A class representing access information.
 
 
@@ -661,18 +1957,28 @@ class Access:
                 f"Invalid files: {self.files}. Must be 'public' or 'restricted'."
             )
 
-    def as_dict(self) -> dict:
+    def as_invenio_dict(self) -> dict:
         "Return a dictionary representation of the Access object."
         data = {
             "record": self.record,
             "files": self.files,
-            "embargo": self.embargo.as_dict() if self.embargo else None,
+            "embargo": self.embargo.as_invenio_dict() if self.embargo else None,
         }
         return data
 
+    def as_dict(self) -> dict:
+        "Return a dictionary representation of the Access object as expected in DataCite JSON."
+        # TODO!
+        raise NotImplementedError("as_dict() is not implemented for Access.")
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the Access object."
+        # TODO
+        raise NotImplementedError("as_xml() is not implemented for Access.")
+
 
 @dataclass
-class File:
+class File(AbstractDataCiteElement):
     "A class representing a single file in a DataCite record."
 
     bucket_id: str  # (1) 	The bucket identifier.
@@ -705,7 +2011,7 @@ class File:
             checksum = f"{algorithm}:{value}"
         return checksum
 
-    def as_dict(self) -> dict:
+    def as_invenio_dict(self) -> dict:
         "Return a dictionary representation of the File object."
         data = {
             "bucket_id": self.bucket_id,
@@ -716,6 +2022,18 @@ class File:
             "metadata": self.metadata,
         }
         return data
+
+    def as_dict(self) -> dict:
+        "Not implemented for File, because File is not part of the DataCite schema."
+        raise NotImplementedError(
+            "as_dict() is not implemented for File, because File is not part of the DataCite schema."
+        )
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element: 
+        "Not implemented for File, because File is not part of the DataCite schema."
+        raise NotImplementedError(
+            "as_xml() is not implemented for File, because File is not part of the DataCite schema."
+        )
 
     @classmethod
     def from_sip_entry(cls, sip_data: dict):
@@ -744,7 +2062,7 @@ class File:
 
 
 @dataclass
-class Files:
+class Files(AbstractDataCiteElement):
     "A class representing files in a DataCite record."
 
     # enabled: bool = False
@@ -781,7 +2099,7 @@ class Files:
                 f"Content file with dsid '{dsid}' not found in Files object."
             )
 
-    def as_bag_dict(self) -> dict:
+    def as_invenio_dict(self) -> dict:
         """Return a dictionary representation of the Files object in the format we use for Invenio
 
         This is, because for ingest we ingest the zipped bag and not the individual files.
@@ -794,16 +2112,14 @@ class Files:
         return data
 
     def as_dict(self) -> dict:
-        """Return a dict representation of the Files object containing the files.
+        "Return a dictionary representation of the Files object as expected in DataCite JSON."
+        # TODO!
+        raise NotImplementedError("as_dict() is not implemented for Files.")
 
-        This is what should be used to ingests the contentFiles separately into the DataCite record.
-        """
-        data = {
-            "enabled": self.enabled,
-            "default_preview": self.default_preview,
-            "entries": self.entries,
-        }
-        return data
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the Files object."
+        # TODO
+        raise NotImplementedError("as_xml() is not implemented for Files.")
 
     @classmethod
     def from_sip(cls, content_files: list[dict], main_resource_id: str | None = None):
@@ -819,31 +2135,34 @@ class Files:
 
         for content_file in content_files:
             file_obj = File.from_sip_entry(content_file)
-            files.entries[file_obj.bucket_id] = file_obj.as_dict()
+            files.entries[file_obj.bucket_id] = file_obj.as_invenio_dict()
         return files
 
 
 @dataclass
-class DataCite:
+class DataCite(AbstractDataCiteElement):
     "A class representing a DataCite record."
 
     access: Access
     metadata: Metadata
     files: Files = None
-    # files: dict = field(default_factory=dict)
 
     gams_id: str | None = None
 
     @classmethod
-    def from_sip(cls, sip_json: dict):
+    def from_sip(cls, persistent_identifier: str, sip_json: dict):
         "Create a DataCite object from a SIP JSON dictionary."
 
         # Currently we set all access to public. If needed, this should be changed here
         access = Access("public", "public")
+        identifier = Identifier(persistent_identifier)
         metadata = Metadata(
-            resource_type_id="Dataset",
-            title=sip_json.get("title"),
-            description=sip_json.get("description", ""),
+            persistent_identifier=identifier,
+            # all of our data is 'Dataset' if not specified otherwise. This is a simplification, 
+            # but we do not have the information to set this correctly.
+            resource_type_id=ResourceType("Dataset"), 
+            title=Title(title=sip_json.get("title"), lang="eng"),
+            descriptions=[Description(LocalizedString(value=sip_json.get("description", ""), lang="eng"), "Other")],
         )
         metadata.add_creators(sip_json.get("creator", ""))
         metadata.set_rights(sip_json.get("rights"))
@@ -854,7 +2173,9 @@ class DataCite:
         # TODO: should be add funding references by extratcting data from DC.xml?
         # TODO: We currently ommit subjects. We might extract subjects from DC.xml, but
         # as this contains a lot of nonsense, we decided not to use it for now.
-        # metadata.add_subjects(subject=dc.get_subjects())
+        # but we could use something like this:
+        # for subject in sip_json.get("subjects", []):
+        #    metadata.add_subject(Subject(subject=subject))
 
         # TODO: If we do not use deposit SIP bag, we need to extract the files from
         # the sip and provide this information for ingest. Best solution for this might
@@ -869,11 +2190,32 @@ class DataCite:
         "Remove a content file from the DataCite record."
         self.files.remove(dsid)
 
-    def as_dict(self) -> dict:
+    def as_invenio_dict(self) -> dict:
         "Return a dictionary representation of the DataCite object."
         data = {
-            "access": self.access.as_dict(),
-            "metadata": self.metadata.as_dict(),
-            "files": self.files.as_dict(),
+            "access": self.access.as_invenio_dict(),
+            "metadata": self.metadata.as_invenio_dict(),
+            "files": self.files.as_invenio_dict(),
+            "pids": {}
+        }
+        data["pids"][self.metadata.persistent_identifier.scheme] = {
+            "identifier": self.metadata.persistent_identifier.identifier,
+            "provider": "external",
         }
         return data
+
+    def as_dict(self) -> dict:
+        "Return a dictionary representation of the DataCite object as expected in DataCite JSON."
+        return self.metadata.as_dict()
+
+    def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
+        "Return an XML representation of the DataCite object."
+        if parent is None:
+            return self.metadata.as_xml()
+        return self.metadata.as_xml(parent)
+
+    # TODO: does a validate method make sense here?
+    # We could validate the whole DataCite record before sending it to the API.
+    # This would be a good idea, but we would need to implement a lot of validation
+    # logic for this.
+    # Possibly the validation should use the XML schema provided by DataCite.
