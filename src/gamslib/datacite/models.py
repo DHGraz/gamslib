@@ -360,7 +360,14 @@ class Affiliation(AbstractDataCiteElement):
 
 @dataclass
 class IdentifierScheme(AbstractDataCiteElement):
-    """A class representing an identifier scheme."""
+    """A class representing an identifier scheme.
+    
+    An identifier scheme is a controlled vocabulary that defines the type of an identifier (e.g., DOI, ORCID, ROR, etc.).
+
+    Args:
+        identifier (str): The identifier value (e.g., "10.1234/abcd").
+        scheme (str): The scheme of the identifier (e.g., "DOI", "ORCID", "ROR", etc.).
+    """
 
     identifier: str
     scheme: str = "other"
@@ -434,9 +441,15 @@ class Funder(AbstractDataCiteElement):
     """A class representing a funder.
 
     A funder can be identified by an identifier (e.g., a ROR ID) and/or by a name.
-    At least one of these must be provided.
+    At least one of these (name or identifier) must be provided.
     If an identifier is provided, a identifier_type must also be provided to
     indicate the type of the identifier (e.g., "ror").
+
+    Args:
+        name (str | None): The name of the funder (e.g., "National Science Foundation").
+        identifier (str | None): The identifier of the funder (e.g., "https://ror.org/03efmqc40").
+        identifier_type (str | None): The type of the identifier (e.g., "ROR", "ISNI", etc.).
+            Must be provided if identifier is provided. Allowed values are "Crossref Funder ID", "GRID", "ISNI", "ROR", and "Other".
     """
 
     name: str | None = None
@@ -521,7 +534,18 @@ class Funder(AbstractDataCiteElement):
 
 @dataclass
 class Award(AbstractDataCiteElement):
-    "A class representing an award."
+    """A class representing an award.
+
+    An award can be identified by an id from a controlled vocabulary, or by a title and number.
+
+    Args:
+        id (str | None): The award id from the controlled vocabulary.
+            Something like `00k4n6c32::246686`
+        title (LocalizedString | None): The localized title of the award.
+        number (str | None): The code assigned by the funder to a sponsored award (grant).
+            Something like `EP-123456`
+        identifiers (list[IdentifierScheme]): A list of identifiers for the award.
+    """
 
     id: str | None = None  # the award id from the cotrolled vocabulary
     title: LocalizedString | None = None  # The localized title of the award
@@ -530,7 +554,7 @@ class Award(AbstractDataCiteElement):
     )
     identifiers: list[IdentifierScheme] = field(
         default_factory=list
-    )  # idenetifiers for the award
+    )  # identifiers for the award
 
     def __post_init__(self):
         "Validate the Award object after initialization."
@@ -576,7 +600,12 @@ class Award(AbstractDataCiteElement):
 
 @dataclass
 class Funding(AbstractDataCiteElement):
-    "A class representing a funding reference."
+    """A class representing a funding reference.
+    
+    Args:
+        funder (Funder): The funder of the research.
+        award (Award | None): The award associated with the funding, if any.
+    """
 
     funder: Funder
     award: Award | None = None
@@ -631,7 +660,13 @@ class Funding(AbstractDataCiteElement):
 
 @dataclass
 class NameIdentifier:
-    "A class representing a name identifier for a person or organization."
+    """A class representing a name identifier for a person or organization.
+    
+    Args:
+        identifier (str): The identifier value (e.g., "https://orcid.org/0000-0002-1825-0097").
+        identifier_scheme (str): The scheme of the identifier (e.g., "ORCID", "GND", "ISNI", "ROR").
+        scheme_uri (str | None): The URI of the scheme (e.g., "https://orcid.org/"). Optional, but recommended for clarity.
+    """
 
     identifier: str
     identifier_scheme: str
@@ -696,12 +731,22 @@ class NameIdentifier:
 
 @dataclass
 class PersonOrOrg(AbstractDataCiteElement):
-    "A class representing a person or an organization, with methods to parse names and identifiers."
+    """A person or an organization.
+
+    Args:
+        entity_type (str | None): The type of the entity, either "Personal" or "Organizational".
+        name (str | None): The name of the person or organization. 
+            For a person, this is usually the full name in "Family, Given" format.
+        given_name (str | None): The given name of the person.
+        family_name (str | None): The family name of the person.
+        name_identifiers (list[NameIdentifier]): A list of name identifiers for the 
+            person or organization. Eg. An ORCID entry
+    """
 
     entity_type: str | None = None
+    name: str | None = None
     given_name: str | None = None
     family_name: str | None = None
-    name: str | None = None
     name_identifiers: list[NameIdentifier] = field(default_factory=list)
 
     PERSONAL_ALLOWED: ClassVar[tuple[str]] = ("ORCID", "GND", "ISNI", "ROR", "GRID")
@@ -887,7 +932,15 @@ class PersonOrOrg(AbstractDataCiteElement):
 
 @dataclass
 class Creator(AbstractDataCiteElement):
-    "A class representing a creator."
+    """A class representing a creator.
+    
+    Args:
+        person_or_org (PersonOrOrg): The person or organization that is the creator.
+        role (str | None): The role of the creator (e.g., "Author", "Editor"). Optional.
+        affiliations (list[Affiliation]): A list of affiliations for the creator. Optional.
+        name_identifiers (list[IdentifierScheme]): A list of name identifiers for 
+            the creator. Optional.
+    """
 
     person_or_org: PersonOrOrg
     role: str | None = None
@@ -973,7 +1026,14 @@ class Creator(AbstractDataCiteElement):
 
 @dataclass
 class Rights(AbstractDataCiteElement):
-    "A class representing rights information."
+    """A class representing rights information.
+
+    Args:
+        rights_id (str | None): The identifier for the rights (e.g., "CC-BY-4.0"). Optional if title or description is provided.
+        title (LocalizedString | None): The localized title of the rights. Optional if rights_id or description is provided.
+        description (LocalizedString | None): The localized description of the rights. Optional if rights_id or title is provided.
+        link (str | None): A link to the rights information (e.g., "https://creativecommons.org/licenses/by/4.0/"). Optional.
+    """
 
     rights_id: str | None = None
     title: LocalizedString | None = None
@@ -1105,10 +1165,23 @@ class Rights(AbstractDataCiteElement):
 class Subject(AbstractDataCiteElement):
     """A class representing a subject.
 
-    Subject is optional. Invenio only supports subject_id and/or subject.
-    DataCite additionally supports subjectScheme, schemeURI, classificationCode, and valueURI,
-    this is why I've included them here, even if i doubt they will be used in practice.
+    Args:
+        subject_id (str | None): The identifier for the subject. typically an URI or a 
+            controlled vocabulary term. Optional. Either subject_id or subject must be provided.
+        subject (str | None): The subject term. Optional. Either subject_id or subject 
+            must be provided.
+        subject_scheme (str | None): The name of the subject scheme or classification 
+            code or authority if one is used. Optional.
+        scheme_uri (str | None): The URI of the subject scheme. Optional.
+        classification_code (str | None): The classification code used for the subject 
+            term in the subject scheme. Optional.
+        lang (str | None): The language of the subject term, if applicable. This is typically 
+            a BCP 47 language code. Optional.
     """
+
+    # Subject is optional. Invenio only supports subject_id and/or subject.
+    # DataCite additionally supports subjectScheme, schemeURI, classificationCode, and valueURI,
+    # this is why I've included them here, even if i doubt they will be used in practice.
 
     # The identifier for the subject. typically an URI or a controlled vocabulary term.
     subject_id: str | None = None
@@ -1172,7 +1245,11 @@ class Subject(AbstractDataCiteElement):
 
 @dataclass
 class Language(AbstractDataCiteElement):
-    "A class representing a language."
+    """A representing a language with methods to generate different language representations.
+    
+    Args:
+        language_id (str | None): The ISO 639-3 code for the language.
+    """
 
     language_id: str | None = None
 
@@ -1277,7 +1354,12 @@ class Identifier(AbstractDataCiteElement):
     """A class representing a document identifier.
 
     It seems, that DataCity only allows 'DOI' as scheme. This class is more flexible
-    and allows 'hdl' and 'other/None' as well. But this might not be valid.
+    and allows 'hdl' and 'other/None' as well. But this might result in invalid DataCite records.
+
+    Args:
+        identifier (str): The identifier value (e.g., "10.1234/abcd").
+        scheme (str | None): The scheme of the identifier (e.g., "hdl", "doi", "other"). Optional. 
+            If not provided, the scheme will be guessed from the identifier
     """
 
     # to be datacite compatible, we need to have a scheme and an identifier.
@@ -1335,7 +1417,12 @@ class Identifier(AbstractDataCiteElement):
 
 @dataclass
 class ResourceType(AbstractDataCiteElement):
-    "A class representing a resource type."
+    """A class representing the type of a resource (i.e. a record).
+    
+    Args:
+        resource_type_id (str): The specific resource type (e.g., "Dataset", "Image", "Text").
+        resource_type_general (str | None): The general resource type (e.g., "Dataset", "Image", "Text"). Optional. 
+    """
 
     resource_type_id: str
     resource_type_general: str | None = None
@@ -1422,7 +1509,7 @@ class ResourceType(AbstractDataCiteElement):
 
 @dataclass
 class Description(AbstractDataCiteElement):
-    """A class representing a description.
+    """A description of a resource (record).
 
     Description is optional. Invenio only supports description and descriptionType.
 
@@ -1481,7 +1568,25 @@ class Description(AbstractDataCiteElement):
 
 @dataclass
 class Contributor(AbstractDataCiteElement):
-    "A class representing a contributor."
+    """A class representing a contributor.
+    
+    A contributor is an entity that has contributed to the creation or maintenance of a resource.
+
+    Args:
+        contributor_type (str): The type of the contributor (e.g., "DataCurator", "ProjectLeader"). 
+            Must be one of the allowed types:
+            "ContactPerson", "DataCollector", "DataCurator", "DataManager", "Distributor", "Editor",
+            "HostingInstitution", "Producer", "ProjectLeader", "ProjectManager", "ProjectMember",
+            "RegistrationAgency", "RegistrationAuthority", "RelatedPerson", "Researcher",
+            "ResearchGroup", "RightsHolder", "Sponsor", "Supervisor", "Translator",
+            "WorkPackageLeader", "Other".
+        person_or_org (PersonOrOrg): The person or organization that is the contributor.
+        affiliations (list[Affiliation]): A list of affiliations for the contributor. Optional.
+        name_identifiers (list[IdentifierScheme]): A list of name identifiers for the contributor. 
+            Optional.
+        lang (str | None): The language of the contributor name. Optional. 
+            This is typically a BCP 47 language code.
+    """
 
     contributor_type: str
     person_or_org: PersonOrOrg
@@ -1628,7 +1733,29 @@ class Contributor(AbstractDataCiteElement):
 
 @dataclass
 class Metadata(AbstractDataCiteElement):
-    "A class representing the subset of metadata for a DataCite record, we can provide."
+    """A subset of metadata for a DataCite record.
+
+    Does not include all possible fields, but includes the most commonly used ones and all we use in GAMS.
+
+    Args:
+        persistent_identifier (Identifier): The persistent identifier for the resource (e.g. a handle or DOI).
+        resource_type_id (ResourceType): The type of the resource (e.g. "Dataset", "Image", "Text").
+        title (Title): The main title of the resource.
+        publication_date (str | None): The publication date of the resource in "YYYY-MM-DD" format. Optional. 
+            If not provided, defaults to the current date.
+        creators (list[Creator]): A list of creators of the resource.
+        titles (list[Title]): A list of all titles of the resource, including the main title and any 
+            alternative titles.
+        publisher (str): The publisher of the resource. Optional. Defaults to "GAMS".
+        descriptions (list[Description]): A list of descriptions of the resource. Optional.
+        rights (list[Rights]): A list of rights information for the resource. Optional.
+        contributors (list[PersonOrOrg]): A list of contributors to the resource. Optional.
+        subjects (list[Subject]): A list of subjects associated with the resource. Optional.
+        languages (list[Language]): A list of languages associated with the resource. Optional.
+        alternative_identifiers (list[Identifier]): A list of alternative identifiers for the resource. Optional.
+        fundings (list[Funding]): A list of funding information for the resource. Optional.
+        dates (list[Date]): A list of dates associated with the resource. Optional.
+    """
 
     # required
     persistent_identifier: Identifier
@@ -1880,7 +2007,13 @@ class Metadata(AbstractDataCiteElement):
 
 @dataclass
 class AccessEmbargo(AbstractDataCiteElement):
-    "A class representing an embargo on access."
+    """An embargo on access.
+    
+    Args:
+        active (bool): Whether the embargo is active.
+        until (str | None): The date until which the embargo is active, in "YYYY-MM-DD" format. Optional. If not provided, the embargo is considered indefinite.
+        reason (str | None): The reason for the embargo. Optional.
+    """
 
     active: bool
     until: str | None = None
@@ -1922,9 +2055,15 @@ class AccessEmbargo(AbstractDataCiteElement):
 class Access(AbstractDataCiteElement):
     """A class representing access information.
 
-
     As default access to everything is public. This can be
     changed by changing values to "restricted".
+
+    Args:
+        record (str): The access level for the record. Must be "public" or "restricted". 
+            Defaults to "public".
+        files (str): The access level for the files. Must be "public" or "restricted". 
+            Defaults to "public".
+        embargo (AccessEmbargo | None): An optional embargo on access. Defaults to None.
     """
 
     record: str = "public"
@@ -1964,7 +2103,16 @@ class Access(AbstractDataCiteElement):
 
 @dataclass
 class File(AbstractDataCiteElement):
-    "A class representing a single file in a DataCite record."
+    """A class representing a single file in a DataCite record.
+    
+    Args:
+        bucket_id (str): The bucket identifier.
+        mimetype (str): The mimetype of the file.
+        size (int): The size in bytes of the file.
+        key (str): The filepath of the file.
+        checksum (str): The checksum of the file in the form <algorithm>:<value>.
+        metadata (dict[str, str]): A dictionary of metadata for the file. Optional.
+    """
 
     bucket_id: str  # (1) 	The bucket identifier.
     mimetype: str  # (1) 	The mimetype of the file.
@@ -2048,7 +2196,14 @@ class File(AbstractDataCiteElement):
 
 @dataclass
 class Files(AbstractDataCiteElement):
-    "A class representing files in a DataCite record."
+    """A class representing files in a DataCite record.
+
+    Args:
+        entries (dict[str, dict]): A dictionary of files, where the key is the 
+            bucket_id and the value is a dictionary representing the file.
+        default_preview_id (str | None): The bucket_id of the default preview 
+            file. Optional. If not provided, there is no default preview
+    """
 
     # enabled: bool = False
     entries: dict[str, dict] = field(default_factory=dict)
@@ -2126,7 +2281,14 @@ class Files(AbstractDataCiteElement):
 
 @dataclass
 class DataCite(AbstractDataCiteElement):
-    "A class representing a DataCite record."
+    """A class representing a DataCite record.
+    
+    Args:
+        access (Access): The access information for the record.
+        metadata (Metadata): The metadata for the record.
+        files (Files | None): The files associated with the record. Optional. Defaults to None.
+        gams_id (str | None): The GAMS ID associated with the record. Optional. Defaults to None.
+    """
 
     access: Access
     metadata: Metadata
