@@ -220,12 +220,12 @@ class Title(AbstractDataCiteElement):
     """A class representing a title with a required language code and an optional type.
     
     Args:
-        title_lstr (LocalizedString): The localized string representing the title.
+        title (LocalizedString): The localized string representing the title.
         title_type (str | None): The type of the title. 
             Allowed values are "AlternativeTitle", "Subtitle", "TranslatedTitle", and "Other".
     """
 
-    title_lstr: LocalizedString
+    title: LocalizedString
     title_type: str | None = None
 
     ALLOWED_TITLE_TYPES: ClassVar[list[str]] = [
@@ -235,37 +235,22 @@ class Title(AbstractDataCiteElement):
         "Other",
     ]
 
-    def __init__(self, title: str, lang: str, title_type: str | None = None):
-        """Initialize a Title object with a title and a language code."""
-        # This is handled in LocalizedString, but we want to provide a more specific error message here.
-        if title is None or not title.strip():
-            raise ValueError("title must not be None or empty.")
-        if lang is None or not lang.strip():
-            raise ValueError("lang must not be None or empty.")
-        self.title_lstr = LocalizedString(value=title, lang=lang)
-        if title_type is not None and title_type not in self.ALLOWED_TITLE_TYPES:
+    def __post_init__(self):
+        """Validate the Title object after initialization."""
+        if not isinstance(self.title, LocalizedString):
+            raise ValueError("title must be a LocalizedString.")
+        if self.title_type is not None and self.title_type not in self.ALLOWED_TITLE_TYPES:
             raise ValueError(f"title_type must be one of {self.ALLOWED_TITLE_TYPES}.")
-        self.title_type = title_type
-
-    @property
-    def title(self) -> str:
-        """Return the title string."""
-        return self.title_lstr.value
-
-    @property
-    def lang(self) -> str:
-        """Return the language code of the title."""
-        return self.title_lstr.lang
 
     def as_invenio_dict(self) -> dict:
         """Return a dictionary representation of the Title object as expected by the invenio API."""
-        return self.title_lstr.as_invenio_dict()
+        return self.title.as_invenio_dict()
 
     def as_dict(self) -> dict:
         """Return a dictionary representation of the Title object as expected in DataCite JSON."""
         data = {
-            "lang": self.title_lstr.lang,
-            "title": self.title_lstr.value,
+            "lang": self.title.lang,
+            "title": self.title.value,
         }
         if self.title_type is not None:
             data["titleType"] = self.title_type
@@ -278,10 +263,10 @@ class Title(AbstractDataCiteElement):
             if parent is None
             else ET.SubElement(parent, f"{{{DATACITE_NS}}}title", nsmap=NSMAP)
         )
-        el.set(f"{{{XML_NS}}}lang", self.title_lstr.lang)
+        el.set(f"{{{XML_NS}}}lang", self.title.lang)
         if self.title_type is not None:
             el.set("titleType", self.title_type)
-        el.text = self.title_lstr.value
+        el.text = self.title.value
         return el
 
 
@@ -2161,7 +2146,7 @@ class DataCite(AbstractDataCiteElement):
             # all of our data is 'Dataset' if not specified otherwise. This is a simplification, 
             # but we do not have the information to set this correctly.
             resource_type_id=ResourceType("Dataset"), 
-            title=Title(title=sip_json.get("title"), lang="eng"),
+            title=Title(LocalizedString(value=sip_json.get("title"), lang="eng")),
             descriptions=[Description(LocalizedString(value=sip_json.get("description", ""), lang="eng"), "Other")],
         )
         metadata.add_creators(sip_json.get("creator", ""))

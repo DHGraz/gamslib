@@ -10,6 +10,7 @@ from gamslib.datacite.models import (
     XML_NS,
     Creator,
     Identifier,
+    LocalizedString,
     Metadata,
     PersonOrOrg,
     ResourceType,
@@ -23,13 +24,13 @@ def test_metadata_requires_creator():
     identifier = Identifier(identifier="10.1234/abcd", scheme="DOI")
     metadata = Metadata(
         persistent_identifier=identifier,
-        title=Title("Example Title", "eng"),
+        title=Title(LocalizedString(value="Example Title", lang="eng")),
         resource_type_id=ResourceType("Dataset"),
         creators=[Creator(person_or_org=person)],
     )
     assert metadata.persistent_identifier == identifier
-    assert metadata.title.title == "Example Title"
-    assert metadata.title.lang == "eng"
+    assert metadata.title.title.value == "Example Title"
+    assert metadata.title.title.lang == "eng"
     assert metadata.publication_date is not None
     assert metadata.creators[0].person_or_org.name == "Doe, John"
 
@@ -55,7 +56,7 @@ def test_metadata_set_languages_accepts_bcp47_and_normalizes_to_iso_639_3():
     metadata = Metadata(
         persistent_identifier=identifier,
         resource_type_id=ResourceType("Dataset"),
-        title=Title("Example Title", lang="eng"),
+        title=Title(LocalizedString(value="Example Title", lang="eng")),
         creators=[Creator(person_or_org=person)],
     )
 

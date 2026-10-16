@@ -91,7 +91,7 @@ def test_datacite_from_sip_builds_record():
     assert isinstance(record.files, Files)
 
     assert record.metadata.persistent_identifier.identifier == "foo"
-    assert record.metadata.title.title == "Example Title"
+    assert record.metadata.title.title.value == "Example Title"
     assert len(record.metadata.creators) == 3  # noqa: PLR2004
     assert record.metadata.creators[0].person_or_org.name == "Doe, John"
     assert record.metadata.creators[0].person_or_org.given_name == "John"

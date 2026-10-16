@@ -35,7 +35,7 @@ def fixture_minimal_metadata():
     return Metadata(
         persistent_identifier=identifier,
         resource_type_id=ResourceType("Dataset"),
-        title=Title("Example Title", lang="eng"),
+        title=Title(LocalizedString(value="Example Title", lang="eng")),
         creators=[Creator(person_or_org=person)],
     )
 
@@ -93,7 +93,7 @@ def fixture_full_metadata(contributor):
         resource_type_id=ResourceType(
             "Person Dataset", resource_type_general="Dataset"
         ),
-        title=Title("Example Title", lang="eng"),
+        title=Title(LocalizedString(value="Example Title", lang="eng")),
         creators=[Creator(person_or_org=person)],
         publication_date=datetime.date(2026, 1, 1).isoformat(),
         publisher="Example Publisher",
