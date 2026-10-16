@@ -8,11 +8,14 @@ InvenioAIP (Invenio Archival Information Package).
 import json
 from pathlib import Path
 
+#from gamslib import sip
 from gamslib.datacite.models import DataCite
 
 from .invenio_aip import InvenioAIP
-from ..sip.utils import read_from_bag
-
+from ..sip  import validation as sipvalidation
+from ..sip import utils as siputils
+#from ..sip.utils import read_from_bag as read_from_sip
+#gamslib.sip.validation.validate_bag(tmp_bag_dir)
 class ArchivalPolicyResolver:
     """A class to resolve archival policies for content files in a SIP."""
 
@@ -25,41 +28,42 @@ class ArchivalPolicyResolver:
         if policy is None or policy == "DEFAULT":
             # TODO: Implement logic to determine if the content file should be archived or excluded based on its properties.
             return "FORCE_ARCHIVE" # TODO
-        else:
-            return policy
+        return policy
 
 def sip_to_invenio_aip(sip_path: Path, aip_path: Path, aip_format: str = "zip") -> Path:
     """Convert a SIP to an InvenioAIP.
 
     Args:
         sip_path (Path): Path to the SIP directory or zip file.
-        bag_path (Path): Path where the InvenioAIP will be created.
-        bag_format (str): Format of the InvenioAIP, either "zip" or "dir". Default is "zip".
+        aip_path (Path): Path where the InvenioAIP will be created.
+        aip_format (str): Format of the InvenioAIP, either "zip" or "dir". Default is "zip".
 
     Returns:
         Path: The path to the created InvenioAIP.
     """
     try:
-        sip.validate()
+        sipvalidation.validate_bag(sip_path)
+    except ValueError as e:
+        raise ValueError(f"Validation of the SIP failed: {e}") from e
     with InvenioAIP(aip_path, aip_format) as aip:
-        # TODO: validate the SIP to be processed
         # Read the sip.json from the SIP bag
-        sip_json = json.loads(read_from_bag(sip_path, "data/metadata/sip.json"))
+        sip_json = json.loads(siputils.read_from_bag(sip_path, "data/meta/sip.json"))
         # Decide if datastreams with archivalPolicy=DEFAULT should be included in the AIP or not.
-        files_to_include = []
+        aip_content_files = []
         for content_file in sip_json.get("contentFiles", []):
             # TODO: Adjust to the final implementation of the ArchivalPolicyResolver.
             content_file["archivalPolicy"] = ArchivalPolicyResolver().resolve(content_file)
             if content_file["archivalPolicy"] == "FORCE_ARCHIVE":
-                files_to_include.append(content_file["dspath"])
+                aip_content_files.append(content_file)
+                content = siputils.read_from_bag(sip_path, content_file["bagpath"])
+                aip.add_file(content_file["bagpath"], content)
+        sip_json["contentFiles"] = aip_content_files
         # Create a DataCite object from the sip.json
         datacite = DataCite.from_sip(sip_json)
-
-        # TODO: what about the files?!?!?
-
         # Set the DataCite metadata in the InvenioAIP
         aip.set_datacite(datacite)
         real_path = aip.package_path
+        # TODO: implement the AIP validation
         try:
             aip.validate()
         except ValueError as e:

@@ -11,6 +11,10 @@ at Graz University (https://gams.uni-graz.at).
 
 The package consists of several sub packages:
 
+  - aip: Tools to transform SIP packages to AIPs.
+  - datacite: Tools to create DataCite representations of GAMS objects.
+       Supports the official DataCite schema and the variant for Invenio RDM.
+       Primarily useful to generate DataCite from SIP records.
   - formatdetect: Functions to identify file formats based on file
        content. Provides multiple detectors, which can be configured
        in the project configuration (e.g. pyproject.toml). 
@@ -23,6 +27,7 @@ The package consists of several sub packages:
        aggregation.
   - sip: Tools for creating, validating, and managing *Submission 
        Information Packages* (SIPs) in accordance with GAMS and DSA standards.
+            
 
 Other modules may be added to support common tasks across GAMS packages.
 
@@ -42,10 +47,10 @@ or, if you prefer uv:
 uv install gamslib
 ```
 
-If you rely the (depricated) Magika Detector, use `uv install gamslib[magika]` instead.
+If you rely on the (depricated) Magika Detector, use `uv install gamslib[magika]` instead.
 
 Normally an explicit installation only makes sense for developers. For normal users, gamslib should be
-set as depenency in the programs using the library.
+set as depenency in the programs using the library, thus be installed automatically.
 
 ## Contributing
 

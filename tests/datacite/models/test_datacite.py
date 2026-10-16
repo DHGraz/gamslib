@@ -5,7 +5,6 @@ Test the DataCite model.
 import datetime
 
 import pytest
-from lxml import etree as ET
 
 from gamslib.datacite.models import (
     DATACITE_NS,
@@ -271,3 +270,20 @@ def test_datacite_as_xml(datacite_record):
     date_el = dates_el.find(f"{{{DATACITE_NS}}}date")
     assert date_el is not None
     assert date_el.text == "2023-01-01"    
+
+
+def test_datacite_as_xml_str(datacite_record):
+    """Test that DataCite.as_xml_str() method."""
+    xml_str = datacite_record.as_xml_str()
+    assert isinstance(xml_str, str)
+    assert xml_str.startswith("<?xml version='1.0' encoding='UTF-8'?>")
+    assert "<resource xmlns=" in xml_str
+    assert "<identifier identifierType=" in xml_str
+    assert "<titles>" in xml_str
+    assert "<creators>" in xml_str
+    assert "<contributors>" in xml_str
+    assert "<rightsList>" in xml_str
+    assert "<subjects>" in xml_str
+    assert "<fundingReferences>" in xml_str
+    assert "<alternateIdentifiers>" in xml_str
+    assert "<dates>" in xml_str

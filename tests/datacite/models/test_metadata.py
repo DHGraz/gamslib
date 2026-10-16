@@ -60,7 +60,7 @@ def test_metadata_set_languages_accepts_bcp47_and_normalizes_to_iso_639_3():
         creators=[Creator(person_or_org=person)],
     )
 
-    metadata.set_languages("de-DE; en-US")
+    metadata.set_languages_from_sip_entry("de-DE; en-US")
 
     assert metadata.languages[0].language_id == "deu"
     assert metadata.languages[1].language_id == "eng"
