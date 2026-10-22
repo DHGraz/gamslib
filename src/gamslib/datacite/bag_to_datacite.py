@@ -10,10 +10,11 @@ from gamslib.sip.utils import is_bag, read_from_bag
 from .models import DataCite
 
 
-def create_datacite(bag_path: Path | str) -> dict:
-    """Create a DataCite JSON file from a zipped bag file.
+def sip_to_datacite(pid: str, bag_path: Path | str) -> DataCite:
+    """Convert a SIP bag to a DataCite record for Invenio RDM ingest.
 
     Args:
+        pid (str): The persistent identifier (eg. handle) for the DataCite record.
         bag_path (Path): The path to the bag directory or zipped bag file.
     Returns:
         A JSON like dictionary representing the DataCite record.
@@ -22,10 +23,55 @@ def create_datacite(bag_path: Path | str) -> dict:
     """
     bag_info_content = read_from_bag(bag_path, "data/meta/sip.json")
     sip_json = json.loads(bag_info_content.decode("utf-8"))
-    datacite = DataCite.from_sip(sip_json)
+    datacite = DataCite.from_sip(pid, sip_json)
     # TODO: endrich metadata from a config file, e.g. to add ORCIDs etc.
     # datacite.enrich_from_config()
-    return datacite.as_dict()
+    return datacite
+
+
+def create_invenio_datacite_json(pid: str, bag_path: Path | str) -> dict:
+    """Create a DataCite JSON for `bag_path` as expected for Invenio RDM ingest.
+
+    Args:
+        bag_path (Path): The path to the bag directory or zipped bag file.
+        pid (str): The persistent identifier (eg. handle) for the DataCite record.
+    Returns:
+        A JSON like dictionary representing the DataCite record.
+    Raises:
+        ValueError: If the bag_path does not exist or is not a valid bag.
+    """
+    datacite = sip_to_datacite(pid, bag_path)
+    return json.dumps(datacite.as_invenio_dict(), indent=2, ensure_ascii=False)
+
+
+def create_datacite_json(pid: str, bag_path: Path | str) -> dict:
+    """Create a DataCite JSON file as expected for Invenio RDM ingest.
+
+    Args:
+        bag_path (Path): The path to the bag directory or zipped bag file.
+        pid (str): The persistent identifier (eg. handle) for the DataCite record.
+    Returns:
+        A JSON like dictionary representing the DataCite record.
+    Raises:
+        ValueError: If the bag_path does not exist or is not a valid bag.
+    """
+    datacite = sip_to_datacite(pid, bag_path)
+    return json.dumps(datacite.as_dict(), indent=2, ensure_ascii=False)
+
+
+def create_datacite_xml(pid: str, bag_path: Path | str) -> str:
+    """Create a DataCite XML file as expected for Invenio RDM ingest.
+
+    Args:
+        bag_path (Path): The path to the bag directory or zipped bag file.
+        pid (str): The persistent identifier (eg. handle) for the DataCite record.
+    Returns:
+        A string containing the DataCite XML representation of the record.
+    Raises:
+        ValueError: If the bag_path does not exist or is not a valid bag.
+    """
+    datacite = sip_to_datacite(pid, bag_path)
+    return datacite.as_xml_str()
 
 
 def find_bags(bag_path: Path | str) -> Iterator[Path]:
@@ -98,37 +144,74 @@ def find_bags(bag_path: Path | str) -> Iterator[Path]:
 #         return collector
 
 
-def convert_sips_to_datacite(
-    root_path: Path | str, output_dir: Path | str
-) -> list[Path]:
-    """Create datacite.json files for all Bags under root_path.
-
-    `root_path` can either be a sip bag (directory or zipped bag file) or
-    a directory containing multiple sip bags. Currently the bags are only found,
-    if they are direct children of the provided directory. The function
-    does not search recursively, yet.
+def get_invenio_datacite_json_from_sip(pid: str, bag_path: Path | str) -> str:
+    """Get the DataCite JSON string for a SIP bag.
 
     Args:
-        root_path (Path|str): The path to the root directory containing SIP bags.
-        output_dir (Path|str): The path to the output directory.
+        pid (str): The persistent identifier (eg. handle) for the DataCite record.
+        bag_path (Path): The path to the bag directory or zipped bag file.
     Returns:
-        A list of Path objects pointing to the generated datacite files.
-        The name of each file is the recid of the corresponding SIP bag, with a .json suffix.
+        A JSON string representing the DataCite record.
     Raises:
-        ValueError: If the root_path does not exist or is not a valid directory.
+        ValueError: If the bag_path does not exist or is not a valid bag.
     """
-    root_path = Path(root_path)
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
+    datacite_dict = create_invenio_datacite(pid, bag_path)
+    return json.dumps(datacite_dict, indent=2, ensure_ascii=False)
 
-    datacite_files = []
-    for sip_path in find_bags(root_path):
-        datacite = DataCite.from_sip(
-            json.loads(read_from_bag(sip_path, "data/meta/sip.json").decode("utf-8"))
-        )
-        output_file = output_dir / f"{datacite.gams_id.replace(':', '_')}.json"
-        output_file.write_text(
-            json.dumps(datacite.as_dict(), indent=2, ensure_ascii=False)
-        )
-        datacite_files.append(output_file)
-    return datacite_files
+
+def get_datacite_json_from_sip(pid: str, bag_path: Path | str) -> str:
+    """Get the DataCite JSON string for a SIP bag.
+
+    Args:
+        pid (str): The persistent identifier (eg. handle) for the DataCite record.
+        bag_path (Path): The path to the bag directory or zipped bag file.
+    Returns:
+        A JSON string representing the DataCite record.
+    Raises:
+        ValueError: If the bag_path does not exist or is not a valid bag.
+    """
+    datacite_dict = create_invenio_datacite(pid, bag_path)
+    return get_invenio_datacite_json_from_sip(pid, bag_path)
+
+
+# This cannot be implemented yet, because the from_sip() method of the DataCite class
+# does requires a PID argument, which cannot be passed to this function, because it must be
+# generated for each SIP bag separately.
+# Possibly we do not need this function at all, because mass operation are handled in the
+# ingesting tool, not in the SIP to DataCite conversion.
+# def convert_sip_to_datacite(
+#     sip_path: Path | str, pid:str, output_dir: Path | str
+# ) -> list[Path]:
+#     """Create datacite.json files for all Bags under root_path.
+
+#     `root_path` can either be a sip bag (directory or zipped bag file) or
+#     a directory containing multiple sip bags. Currently the bags are only found,
+#     if they are direct children of the provided directory. The function
+#     does not search recursively, yet.
+
+#     Args:
+#         root_path (Path|str): The path to the SIP bag, which can be either a directory or a zipped bag file.
+#         pid (str): The persistent identifier (eg. handle) for the DataCite record.
+#         output_dir (Path|str): The path to the output directory.
+#     Returns:
+#         Path: the path of the generated AI
+#         A list of Path objects pointing to the generated datacite files.
+#         The name of each file is the recid of the corresponding SIP bag, with a .json suffix.
+#     Raises:
+#         ValueError: If the root_path does not exist or is not a valid directory.
+#     """
+#     sip_path = Path(sip_path)
+#     output_dir = Path(output_dir)
+#     output_dir.mkdir(parents=True, exist_ok=True)
+
+#     datacite_files = []
+#     for sip_path in find_bags(sip_path):
+#         datacite = DataCite.from_sip(
+#             json.loads(read_from_bag(sip_path, "data/meta/sip.json").decode("utf-8"))
+#         )
+#         output_file = output_dir / f"{datacite.gams_id.replace(':', '_')}.json"
+#         output_file.write_text(
+#             json.dumps(datacite.as_dict(), indent=2, ensure_ascii=False)
+#         )
+#         datacite_files.append(output_file)
+#     return datacite_files

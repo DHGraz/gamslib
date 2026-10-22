@@ -74,6 +74,7 @@ dev = [
     "zensical>=0.0.33",
     "mkdocstrings-python>=2.0.3",
     "freezegun>=1.5.5",
+    "lxml-stubs>=0.5.1",
 ]
 
 [tool.hatch.metadata]
@@ -93,3 +94,8 @@ packages = ["src/gamslib"]
 [tool.ruff.lint]
 select = ["PL", "RUF", "SIM"]
 
+[tool.pylint.main]
+extension-pkg-allow-list = ["lxml"]
+
+[tool.pylint.typecheck]
+ignored-modules = ["lxml"]

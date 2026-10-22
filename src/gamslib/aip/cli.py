@@ -1,8 +1,6 @@
 """Command line interface for creating DataCite JSON files from SIP bags."""
 import argparse
 
-from .bag_to_datacite import convert_sips_to_datacite
-
 
 def _make_cli_arg_parser():
 
@@ -50,7 +48,7 @@ def cli():
         # prepare_enrichment_data(args.bag_path)
         # print(f"Prepared {len(sip_paths)} SIP bags for conversion. Check FIXME")
     else:
-        creates_datacite_files = convert_sips_to_datacite(args.bag_path, args.outputdir)
+        creates_datacite_files = convert_sip_to_datacite(args.bag_path, args.outputdir)
         print(
             f"Created {len(creates_datacite_files)} DataCite JSON files in {args.outputdir}."
         )

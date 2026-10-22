@@ -14,11 +14,23 @@ pip install gamslib
 
 As gamslib is a library, it can only we used with other code. 
 
-The main purpose is to make code reusable in other GAMS5 projects and to have
-a unique way of doing things. If you are not working on GAMS5 reated code
+The main purpose is to make code reusable in other GAMS 5 projects and to have
+a unique way of doing things. If you are not working on GAMS 5 related code
 (which is very likely), this library will be useless for you.
 
 Currently these subpackages are available (more to come):
+## aip
+
+Convert SIP packages to AIP.
+
+## datacite
+
+Convert and represent data from sip.json in datacite format. Supports the official 
+datacite scheme (vers. 4) and the Invenio RDM variant. 
+
+## formatdetect
+
+Tools for datastream format detection and identification.
 
 ## objectcsv
 
@@ -94,6 +106,10 @@ are currently:
 
 A basic configuration file can be generated via the `create_condiguration()`
 function.
+
+## sip
+
+Create and manage GAMS sip packages.
 
 ## Documentation 
 

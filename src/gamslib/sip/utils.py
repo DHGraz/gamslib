@@ -126,10 +126,7 @@ def is_bag(bag_path: Path) -> bool:
             read_from_bag(bag_path, file)
         return True
     except Exception:  # pylint: disable=broad-except
-        print(f"Path {bag_path} is missing expected Bag file: {file}")
-        # warnings.warn(
-        #    f"Path {bag_path} is missing expected Bag file: {file}"
-        # )
+        logger.error("Path %s is missing expected Bag file: %s", bag_path, file)
         return False
 
 
