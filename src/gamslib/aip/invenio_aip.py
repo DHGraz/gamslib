@@ -308,6 +308,7 @@ class InvenioAIP:
         # construct a bew bagInfo object, partly based on the sip baginfo
         baginfo = BagInfo()
         baginfo.set("Bag-Software-Agent", "GAMS InvenioAIP")
+        baginfo.set("BagIt-Profile-Identifier", "https://raw.githubusercontent.com/RDAResearchDataRepositoryInteropWG/bagit-profiles/master/generic/0.1/profile.json")
         baginfo.set("Bagging-Date", datetime.datetime.now().strftime("%Y-%m-%d"))
         baginfo.set("Payload-Oxum", self.payload_oxum)
         baginfo.set("Bag-Size", self.bag_size)
