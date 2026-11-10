@@ -23,6 +23,7 @@ dependencies = [
     "saxonche>=12.9.0",
     "pycountry>=26.2.16",
     "langcodes>=3.5.1",
+    "certifi>=2026.1.4",
 ]
 readme = "README.md"
 requires-python = ">= 3.11"

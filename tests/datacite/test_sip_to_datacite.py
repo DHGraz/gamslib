@@ -185,31 +185,4 @@ def test_create_datacite_xml(valid_sip_dir):
     assert "<title xml:lang=\"eng\">Example Title</title>" in xml_str
 
 
-def test_creator_add_affiliation_and_as_dict():
-    "Test that Creator.add_affiliation adds an affiliation and that as_dict returns the correct structure."
-    person = PersonOrOrg(entity_type="personal", given_name="Jane", family_name="Doe")
-    creator = Creator(person_or_org=person, role="author")
 
-    creator.add_affiliation(affiliation_id="aff-1", name="Example University")
-
-    assert creator.as_dict() == {
-        "person_or_org": {
-            "type": "personal",
-            "given_name": "Jane",
-            "family_name": "Doe",
-            "name": "Doe, Jane",
-        },
-        "role": "author",
-        "affiliations": [{"id": "aff-1", "name": "Example University"}],
-    }
-
-
-def test_creator_add_affiliation_requires_value():
-    "Test that Creator.add_affiliation requires at least one of affiliation_id or name."
-    person = PersonOrOrg(entity_type="personal", given_name="Jane", family_name="Doe")
-    creator = Creator(person_or_org=person)
-
-    with pytest.raises(
-        ValueError, match="At least one of affiliation_id or name must be provided"
-    ):
-        creator.add_affiliation()

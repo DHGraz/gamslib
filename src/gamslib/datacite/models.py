@@ -2275,11 +2275,12 @@ class Metadata(AbstractDataCiteElement):
         Args:
             languages (str): A semicolon-separated string of language entries.
         """
-        for lang in languages.split(";"):
-            stripped_lang = lang.strip()
-            if not stripped_lang:
-                continue
-            self.languages.append(Language.from_bcp47(stripped_lang))
+        if languages:
+            for lang in languages.split(";"):
+                stripped_lang = lang.strip()
+                if not stripped_lang:
+                    continue
+                self.languages.append(Language.from_bcp47(stripped_lang))
 
     def add_date(
         self,
@@ -2706,13 +2707,13 @@ class DataCite(AbstractDataCiteElement):
             # but we do not have the information to set this correctly.
             resource_type_id=ResourceType("Dataset"),
             title=Title(LocalizedString(value=sip_json.get("title"), lang="eng")),
-            descriptions=[
-                Description(
-                    LocalizedString(value=sip_json.get("description", ""), lang="eng"),
-                    "Other",
-                )
-            ],
+            descriptions=[],
         )
+
+        description_value = sip_json.get("description", "").strip()
+        if description_value:
+            metadata.add_description(description_value, lang="eng", description_type="Other")
+        
         metadata.add_creators_from_sip_entry(sip_json.get("creator", ""))
         metadata.set_rights_from_sip_entry(sip_json.get("rights"))
         metadata.set_languages_from_sip_entry(sip_json.get("lang"))
@@ -2784,17 +2785,29 @@ class DataCite(AbstractDataCiteElement):
             return self.metadata.as_xml()
         return self.metadata.as_xml(parent)
 
+    def as_xml_bytes(self) -> bytes:
+        """Get an XML byte representation of the DataCite object.
+
+        Returns:
+            bytes: The XML byte representation of the DataCite object.
+        """
+        xml_element = self.as_xml()
+        return ET.tostring(
+            xml_element, pretty_print=True, encoding="UTF-8", xml_declaration=True
+        )
+
     def as_xml_str(self) -> str:
         """Get an XML string representation of the DataCite object.
 
         Returns:
             str: The XML string representation of the DataCite object.
         """
-        xml_element = self.as_xml()
-        return ET.tostring(
-            xml_element, pretty_print=True, encoding="UTF-8", xml_declaration=True
-        ).decode("utf-8")
-    
+        #xml_element = self.as_xml()
+        #return ET.tostring(
+        #    xml_element, pretty_print=True, encoding="UTF-8", xml_declaration=True
+        return self.as_xml_bytes().decode("utf-8")
+
+
 # TODO: does a validate method make sense here?
 # We could validate the whole DataCite record before sending it to the API.
 # This would be a good idea, but we would need to implement a lot of validation

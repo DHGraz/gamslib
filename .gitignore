@@ -37,3 +37,4 @@ foo.py
 .vscode/launch.json
 /site/
 /docs/site/
+tmp_aip/
