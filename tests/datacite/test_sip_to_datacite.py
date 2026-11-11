@@ -119,13 +119,13 @@ def test_find_sips_from_parent_directory(tmp_path, valid_sip_dir):
     root_dir.mkdir()
     target1 = root_dir / valid_sip_dir.name
     shutil.copytree(valid_sip_dir, target1)
-    target2 = root_dir / "another_sip.zip"
+    target2 = root_dir / "another_sip_dir"
     shutil.copytree(valid_sip_dir, target2)
     found = list(find_bags(root_dir))
     assert len(found) == 2
-    assert found[0].name == valid_sip_dir.name
-    assert found[1].name == "another_sip.zip"
-
+    names = [file.name for file in found]
+    assert valid_sip_dir.name in names
+    assert "another_sip_dir" in names
 
 def test_find_sips_from_parent_directory_with_zip_files(tmp_path, valid_sip_zip):
     "Is SIP found, if the argument of find_bags is the parent directory of the SIP zip file?"
@@ -137,8 +137,9 @@ def test_find_sips_from_parent_directory_with_zip_files(tmp_path, valid_sip_zip)
     shutil.copy(valid_sip_zip, target2)
     found = list(find_bags(root_dir))
     assert len(found) == 2
-    assert found[0].name == valid_sip_zip.name
-    assert found[1].name == "another_sip.zip"
+    names = [file.name for file in found]
+    assert valid_sip_zip.name in names
+    assert "another_sip.zip" in names
 
 
 def test_find_sips_from_empty_directory(tmp_path):

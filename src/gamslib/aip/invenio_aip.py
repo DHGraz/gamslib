@@ -36,32 +36,6 @@ class DataFileInfo:
     def __fspath__(self) -> str:
         return str(self.path)
 
-# @dataclass(frozen=True)
-# class AIPConfiguration:
-#     """Configuration for the InvenioAIP class.
-
-#     This class can be passed to the InvenioAIP constructor to extend the 
-#     AIP metadata.
-#     The only required fild is the contact_email, which is required by the RDA 
-#     bagit specification.
-
-#     Args:
-#         contact_email: The email address of the contact person for the AIP.
-#             This is set by default to "dh@uni-graz.at". Explicitely set this 
-#             to a different email address if you want to use a different contact.
-#         source_identifier: The source identifier of the AIP. Default this is "GAMS".
-#             This is used to indicate the source of the AIP, e.g. 
-#             the name of the repository or system that created the AIP. 
-#         contact_name: The name of the contact person for the AIP. Default is an
-#             empty string.
-#         contact_phone: The phone number of the contact person for the AIP. 
-#             Default is an empty string.
-#     """
-#     contact_email: str = "dh@uni-graz.at"
-#     source_identifier: str = "GAMS"
-#     contact_name: str = ""
-#     contact_phone: str = ""
-
 class BagInfo:
     """Class to represent the bagit-info.txt file of a SIP or AIP.
 
