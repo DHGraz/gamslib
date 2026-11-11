@@ -25,6 +25,8 @@ from gamslib.datacite.models import DataCite
 
 logger = logging.getLogger(__name__)
 
+PROFILE_URL =("https://raw.githubusercontent.com/RDAResearchDataRepository"
+             "InteropWG/bagit-profiles/master/generic/0.1/profile.json")
 
 @dataclass(frozen=True)
 class DataFileInfo:
@@ -38,16 +40,16 @@ class DataFileInfo:
 
 
 class BagInfo:
-    """Class to represent the bagit-info.txt file of a SIP or AIP.
+    """Class to represent the bag-info.txt file of a SIP or AIP.
 
-    This class can be used to read and write the bagit-info.txt file, which is
+    This class can be used to read and write the bag-info.txt file, which is
     required by the RDA bagit specification. It can also be used to extract
-    information from the bagit-info.txt file, such as the Payload-Oxum and
+    information from the bag-info.txt file, such as the Payload-Oxum and
     Bag-Size values.
     """
 
     def __init__(self, bagit_info_content: str | None = None):
-        """Initialize a BagInfo object from the content of a bagit-info.txt file."""
+        """Initialize a BagInfo object from the content of a bag-info.txt file."""
         self.info = {}
         if not bagit_info_content:
             return
@@ -85,15 +87,15 @@ class BagInfo:
         return self.info.items()
 
     def get(self, key: str, default=None):
-        """Get a value from the bagit-info.txt file."""
+        """Get a value from the bag-info.txt file."""
         return self.info.get(key, default)
 
     def set(self, key: str, value: str):
-        """Set a value in the bagit-info.txt file."""
+        """Set a value in the bag-info.txt file."""
         self.info[key] = value
 
     def as_string(self) -> str:
-        """Return the bagit-info.txt content as a string."""
+        """Return the bag-info.txt content as a string."""
         return "\n".join(f"{key}: {value}" for key, value in self.info.items()) + "\n"
 
 
@@ -119,7 +121,7 @@ class InvenioAIP:
         version: str,
         package_path: Path,  # location where the AIP recides on disk
         package_format: str,
-        bag_info: BagInfo | None = None,  # optional bagit-info.txt content
+        bag_info: BagInfo | None = None,  # optional bag-info.txt content
     ):
         """Initialize an InvenioAIP object.
 
@@ -244,7 +246,7 @@ class InvenioAIP:
         """Return the Payload-Oxum value for the AIP.
 
         The Payload-Oxum is a string of the form "<total_bytes>.<num_files>".
-        It is used in the bagit-info.txt file to indicate the total size and number of files
+        It is used in the bag-info.txt file to indicate the total size and number of files
         in the payload (data) directory of the AIP.
         """
         num_of_files = 0
@@ -267,11 +269,11 @@ class InvenioAIP:
     def write_bagit_files(self):
         """Write the metadata files as required by the RDA bagit format.
 
-        This method writes the bagit.txt, bagit-info.txt, manifest-*.txt and tagmanifest-*.txt files
+        This method writes the bagit.txt, bag-info.txt, manifest-*.txt and tagmanifest-*.txt files
         to the AIP. It should be called after all content and metadata files have been added.
         """
         self._write_bagit_txt()
-        self._write_bagit_info_txt()
+        self._write_bag_info_txt()
         self._write_manifest_txt()
         self._write_tagmanifest_txt()
 
@@ -280,18 +282,13 @@ class InvenioAIP:
         bagit_txt = "BagIt-Version: 0.97\nTag-File-Character-Encoding: UTF-8\n"
         self._add_file(Path("bagit.txt"), bagit_txt.encode("utf-8"))
 
-    def _write_bagit_info_txt(self):
-        """Write the bagit-info.txt file to the AIP."""
+    def _write_bag_info_txt(self):
+        """Write the bag-info.txt file to the AIP."""
 
         # construct a bew bagInfo object, partly based on the sip baginfo
         baginfo = BagInfo()
         baginfo.set("Bag-Software-Agent", "GAMS InvenioAIP")
-        baginfo.set(
-            "BagIt-Profile-Identifier",
-            ("https://raw.githubusercontent.com/RDAResearchDataRepository"
-             "InteropWG/bagit-profiles/master/generic/0.1/profile.json"
-            )
-        )
+        baginfo.set("BagIt-Profile-Identifier", PROFILE_URL)
         baginfo.set("Bagging-Date", datetime.datetime.now().strftime("%Y-%m-%d"))
         baginfo.set("Payload-Oxum", self.payload_oxum)
         baginfo.set("Bag-Size", self.bag_size)
@@ -319,8 +316,8 @@ class InvenioAIP:
             if key not in baginfo:
                 baginfo.set(key, value)
 
-        # write the bagit-info.txt file
-        self._add_file(Path("bagit-info.txt"), baginfo.as_string().encode("utf-8"))
+        # write the bag-info.txt file
+        self._add_file(Path("bag-info.txt"), baginfo.as_string().encode("utf-8"))
 
     def _write_manifest_txt(self):
         """Write the manifest-sha256.txt file to the AIP."""
@@ -405,7 +402,7 @@ class InvenioAIP:
         :return: An InvenioAIP object.
         """
         sip_json = sip.utils.read_from_bag(sip_path, "data/metadata/sip.json")
-        bag_info = BagInfo(sip.utils.read_from_bag(sip_path, "bagit-info.txt"))
+        bag_info = BagInfo(sip.utils.read_from_bag(sip_path, "bag-info.txt"))
         aip = cls(pid, version, aip_path, aip_format, bag_info=bag_info)
         new_sip_content_files = []
         try:

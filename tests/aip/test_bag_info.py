@@ -4,7 +4,7 @@ from gamslib.aip.invenio_aip import BagInfo
 
 
 def test_init_with_valid_bagit_info():
-    """Test that BagInfo initializes correctly with valid bagit-info.txt content."""
+    """Test that BagInfo initializes correctly with valid bag-info.txt content."""
     data = {
         "Bagging-Date": "2025-07-07",
         "Bagging-Time": "09:18:10 UTC",
@@ -26,7 +26,7 @@ def test_init_with_valid_bagit_info():
 
 
 def test_init_with_empty_bagit_info():
-    """Test that BagInfo initializes correctly with empty bagit-info.txt content."""
+    """Test that BagInfo initializes correctly with empty bag-info.txt content."""
     bag_info = BagInfo("")
     assert bag_info.get("Bagging-Date") is None
     assert bag_info.get("Bagging-Time") is None

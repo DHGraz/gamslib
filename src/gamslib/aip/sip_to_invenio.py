@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 # from gamslib import sip
-from gamslib.aip.invenio_aip_validator import InvenioAIPValidator
+from gamslib.aip.aip_validator import AIPValidator
 from gamslib.datacite.models import DataCite
 
 from .invenio_aip import InvenioAIP
@@ -95,7 +95,7 @@ def sip_to_invenio_aip(
         aip.set_datacite(datacite)
         aip.write_bagit_files()
         # TODO: implement the AIP validation
-        validator = InvenioAIPValidator()
+        validator = AIPValidator()
         try:
             validator.validate(aip)
         except ValueError as e:

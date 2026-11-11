@@ -1,58 +1,60 @@
 """Command line interface for creating DataCite JSON files from SIP bags."""
 import argparse
+from pathlib import Path
+
+from gamslib.aip.sip_to_invenio import sip_to_invenio_aip
 
 
 def _make_cli_arg_parser():
 
     parser = argparse.ArgumentParser(
-        description="Create a DataCite JSON file from a zipped bag file."
+        description=(
+            "Create an AIP from a SIP. "
+            "Normally you should not use this command line interface, but "
+            "the Python API instead or a tool, which uses the Python API. "
+            "This CLI is only for testing and debugging purposes."
+        )
     )
     parser.add_argument(
-        "bag_path",
+        "sip_path",
         type=str,
-        help="Path to the bag directory or zipped bag file.",
+        help="Path to the SIP directory.",
     )
     parser.add_argument(
-        "-o",
-        "--outputdir",
+        "aip_path",
         type=str,
-        default="datacite",
-        help=(
-            "Path to the output directory. This is the directory where the "
-            "DataCite JSON file will be written. If not provided, a 'datacite' "
-            "directory will be used as default value."
-        ),
+        help="Path to the AIP directory.",
     )
     parser.add_argument(
-        "-p",
-        "--prepare",
-        action="store_true",
-        help=(
-            "NOT IMPLEMENTED YET! "
-            "If this flag is set, no datacite files will be created, "
-            "but data will be extracted to be used for the real conversion."
-            "This for example extracts a distinct list of creators and funders, "
-            "which can be completed by eg. ORCID ids to be used for the real conversion."
-        ),
+        "--aip-format",
+        type=str,
+        choices=["dir", "zip"],
+        default="dir",
+        help="Format of the AIP to create. Options are 'dir' (directory) or 'zip' (ZIP file).",
+    )
+    parser.add_argument(
+        "--pid",
+        type=str,
+        default="0000/0000.test_pid",
+        help="The PID of the AIP.",
+    )
+    parser.add_argument(
+        "--version",
+        type=str,
+        default="1.0",
+        help="The version of the AIP.",
     )
     return parser
-
 
 def cli():
     """Command line interface for creating DataCite JSON files from SIP bags."""
     parser = _make_cli_arg_parser()
     args = parser.parse_args()
 
-    if args.prepare:
-        print("NOT IMPLEMENTED YET!")
-        # prepare_enrichment_data(args.bag_path)
-        # print(f"Prepared {len(sip_paths)} SIP bags for conversion. Check FIXME")
-    else:
-        creates_datacite_files = convert_sip_to_datacite(args.bag_path, args.outputdir)
-        print(
-            f"Created {len(creates_datacite_files)} DataCite JSON files in {args.outputdir}."
-        )
-
+    sip_path = Path(args.sip_path)
+    aip_path = Path(args.aip_path)
+    aip_path.parent.mkdir(parents=True, exist_ok=True)
+    sip_to_invenio_aip(args.pid, args.version, sip_path, aip_path, aip_format=args.aip_format)
 
 if __name__ == "__main__":
     cli()

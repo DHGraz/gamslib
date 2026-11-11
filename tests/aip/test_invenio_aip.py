@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from gamslib.aip.invenio_aip import InvenioAIP
+from gamslib.aip.aip_validator import ValidationReport, BagitProfileValidator
 
 
 def test_invenio_aip_zip_path_adds_suffix(tmp_path):
@@ -117,3 +118,28 @@ def test_invenio_aip_get_data_files_on_zip_package(tmp_path):
     assert files[1].size == len(b"hello from zip")
     assert files[2].path.as_posix() == "foo.jpg"
     assert files[2].size == len(b"hdfjkdsal")
+
+
+def test_bagit_profile_validator_accepts_valid_directory_aip(tmp_path):
+    "BagIt profile validation should accept a directory AIP after writing the standard bag files."
+    aip = InvenioAIP("hdl:12345", "1.1", tmp_path / "bundle", package_format="dir")
+    aip.add_content("example.txt", b"hello world")
+    aip.add_metadata("datacite.xml", b"<datacite />")
+    aip.write_bagit_files()
+
+    report = ValidationReport()
+    BagitProfileValidator().validate(aip.package_path, report)
+
+    assert report.is_valid
+    assert not report.issues
+
+
+def test_bagit_profile_validator_reports_missing_bagit_file(tmp_path):
+    "BagIt profile validation should fail when the package is missing required bag metadata." 
+    aip = InvenioAIP("hdl:12345", "1.1", tmp_path / "bundle", package_format="dir")
+    report = ValidationReport()
+
+    BagitProfileValidator().validate(aip.package_path, report)
+
+    assert not report.is_valid
+    #assert any(issue.validator == "bagit_profile" for issue in report.issues)
