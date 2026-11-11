@@ -30,7 +30,8 @@ class ArchivalPolicyResolver:
         """
         policy = content_file_json.get("archivalPolicy")
         if policy is None or policy == "DEFAULT":
-            # TODO: Implement logic to determine if the content file should be archived or excluded based on its properties.
+            # TODO: Implement logic to determine if the content file should be archived
+            # or excluded based on its properties.
             return "FORCE_ARCHIVE"  # TODO
         return policy
 
@@ -78,7 +79,7 @@ def sip_to_invenio_aip(
             if content_file["archivalPolicy"] == "FORCE_ARCHIVE":
                 aip_content_files.append(content_file)
                 content = siputils.read_from_bag(sip_path, content_file["bagpath"])
-                # remove the /data/content prefix from the bagpath to get the relative path inside the AIP
+                # remove /data/content prefix from bagpath to get the relative path inside the AIP
                 relative_path = Path(content_file["bagpath"]).relative_to(
                     "data/content"
                 )

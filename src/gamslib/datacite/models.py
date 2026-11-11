@@ -101,7 +101,7 @@ class LocalizedString(AbstractDataCiteElement):
         """Return a DataCite like dictionary as expected by the Invenio RDM API.
 
         Returns:
-            dict: A dictionary representation of the LocalizedString object as 
+            dict: A dictionary representation of the LocalizedString object as
                 expected by the Invenio RDM API.
         """
         return {
@@ -111,17 +111,17 @@ class LocalizedString(AbstractDataCiteElement):
     def as_dict(self) -> dict:
         """Return a dictionary representation in DataCite JSON format.
 
-        Note: This method is not implemented for LocalizedString, because the DataCite JSON 
-        representation of a LocalizedString is context-dependent. Use the Object members 
-        (value and lang) directly to construct the DataCite JSON representation in the 
+        Note: This method is not implemented for LocalizedString, because the DataCite JSON
+        representation of a LocalizedString is context-dependent. Use the Object members
+        (value and lang) directly to construct the DataCite JSON representation in the
         context of the parent object.
 
         Raises:
-            NotImplementedError: This method is not implemented for LocalizedString, 
-                because the DataCite JSON representation of a LocalizedString is 
-                context-dependent. Use the Object members (value and lang) directly 
-                to construct the DataCite JSON representation in the context of the 
-                parent object. 
+            NotImplementedError: This method is not implemented for LocalizedString,
+                because the DataCite JSON representation of a LocalizedString is
+                context-dependent. Use the Object members (value and lang) directly
+                to construct the DataCite JSON representation in the context of the
+                parent object.
         """
         raise NotImplementedError(
             "as_dict() is not implemented for LocalizedString, because the DataCite JSON "
@@ -132,17 +132,17 @@ class LocalizedString(AbstractDataCiteElement):
 
     def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
         """Return an XML representation of the LocalizedString object.
-        
+
         Note: This method is not implemented for LocalizedString, because the DataCite XML
         representation of a LocalizedString is context-dependent. Use the Object members
         (value and lang) directly to construct the DataCite XML representation in the
         context of the parent object.
 
         Raises:
-            NotImplementedError: This method is not implemented for LocalizedString, 
-                because the DataCite XML representation of a LocalizedString is 
-                context-dependent. Use the Object members (value and lang) directly 
-                to construct the DataCite XML representation in the context of the 
+            NotImplementedError: This method is not implemented for LocalizedString,
+                because the DataCite XML representation of a LocalizedString is
+                context-dependent. Use the Object members (value and lang) directly
+                to construct the DataCite XML representation in the context of the
                 parent object.
         """
         raise NotImplementedError(
@@ -205,7 +205,7 @@ class Date(AbstractDataCiteElement):
 
     def as_invenio_dict(self) -> dict:
         """Return a dictionary representation of the Date object as expected by the invenio API.
-        
+
         Returns:
             dict: A dictionary representation of the Date object as expected by the invenio API.
         """
@@ -225,7 +225,7 @@ class Date(AbstractDataCiteElement):
 
     def as_dict(self) -> dict:
         """Return a dictionary representation of the Date object as expected in DataCite JSON.
-        
+
         Returns:
             dict: A dictionary representation of the Date object as expected in DataCite JSON.
         """
@@ -239,11 +239,11 @@ class Date(AbstractDataCiteElement):
 
     def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
         """Return an XML representation of the Date object.
-        
+
         Args:
-            parent (ET.Element | None): The parent element to which the XML element 
+            parent (ET.Element | None): The parent element to which the XML element
                 will be added. If None, a new element will be created.
-        
+
         Returns:
             ET.Element: An XML element (lxml) representing the Date object.
         """
@@ -257,7 +257,8 @@ class Date(AbstractDataCiteElement):
         # if self.date_type_title is not None:
         #     el.set(f"{{{XML_NS}}}lang", self.date_type_title.lang)
         if self.date_information is not None:
-            # this seems a bit hassardious, as description can contain arbitrary text, but we will do it for now
+            # this seems a bit hassardious, as description can contain arbitrary text,
+            # but it will do it for now
             el.set("dateInformation", self.date_information)
         el.text = self.date
         return el
@@ -295,8 +296,8 @@ class Title(AbstractDataCiteElement):
 
     def as_invenio_dict(self) -> dict:
         """Return a dictionary representation of the Title object as expected by the invenio API.
-        
-        
+
+
         Returns:
             dict: A dictionary representation of the Title object as expected by the invenio API.
         """
@@ -304,7 +305,7 @@ class Title(AbstractDataCiteElement):
 
     def as_dict(self) -> dict:
         """Return a dictionary representation of the Title object as expected in DataCite JSON.
-        
+
         Returns:
             dict: A dictionary representation of the Title object as expected in DataCite JSON.
         """
@@ -318,7 +319,7 @@ class Title(AbstractDataCiteElement):
 
     def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
         """Return an XML representation of the Title object.
-        
+
         Args:
             Parent (ET.Element | None): The parent element to which the XML element will be added.
         Returns:
@@ -342,7 +343,8 @@ class Affiliation(AbstractDataCiteElement):
 
     Args:
         name (str | None): The name of the affiliation (e.g., "Institute for Advanced Study").
-        identifier (str | None): The identifier of the affiliation (e.g., "https://ror.org/03efmqc40").
+        identifier (str | None): The identifier of the affiliation
+            (e.g., "https://ror.org/03efmqc40").
         identifier_scheme (str | None): The scheme of the identifier (e.g., "ROR").
         scheme_uri (str | None): The URI of the scheme (e.g., "https://ror.org/").
     """
@@ -361,7 +363,8 @@ class Affiliation(AbstractDataCiteElement):
 
     def __post_init__(self):
         """Validate the Affiliation object after initialization."""
-        # people may provide the affiliation_identifier_scheme in lowercase, so we normalize it to uppercase
+        # people may provide the affiliation_identifier_scheme in lowercase,
+        # so we normalize it to uppercase
         if (
             self.identifier_scheme is not None
             and self.identifier_scheme.upper() in self.ALLOWED_SCHEMES
@@ -392,7 +395,7 @@ class Affiliation(AbstractDataCiteElement):
 
     def as_invenio_dict(self) -> dict:
         """Return a dictionary representation of the Affiliation object.
-        
+
         Returns:
             dict: A dictionary representation of the Affiliation object.
         """
@@ -403,7 +406,7 @@ class Affiliation(AbstractDataCiteElement):
 
     def as_dict(self) -> dict:
         """Return a dictionary as expected in DataCite JSON.
-        
+
         Returns:
             dict: A dictionary as expected in DataCite JSON.
         """
@@ -416,7 +419,7 @@ class Affiliation(AbstractDataCiteElement):
 
     def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
         """Return an XML representation of the Affiliation object.
-        
+
         Args:
             parent (ET.Element | None): The parent element to which the XML element
                 will be added. If None, a new element will be created.
@@ -443,7 +446,8 @@ class Affiliation(AbstractDataCiteElement):
 class IdentifierScheme(AbstractDataCiteElement):
     """A class representing an identifier scheme.
 
-    An identifier scheme is a controlled vocabulary that defines the type of an identifier (e.g., DOI, ORCID, ROR, etc.).
+    An identifier scheme is a controlled vocabulary that defines the type of an
+    identifier (e.g., DOI, ORCID, ROR, etc.).
 
     Args:
         identifier (str): The identifier value (e.g., "10.1234/abcd").
@@ -496,7 +500,7 @@ class IdentifierScheme(AbstractDataCiteElement):
         """Return a dictionary representation as expected by the invenio API.
 
         Returns:
-            dict: A dictionary representation of the IdentifierScheme object 
+            dict: A dictionary representation of the IdentifierScheme object
                 as expected by the invenio API.
         """
         return {
@@ -508,7 +512,7 @@ class IdentifierScheme(AbstractDataCiteElement):
         """Return a dictionary representation as expected in DataCite JSON.
 
         Returns:
-            dict: A dictionary representation of the IdentifierScheme object 
+            dict: A dictionary representation of the IdentifierScheme object
                 as expected in DataCite JSON.
         """
         return {
@@ -517,7 +521,7 @@ class IdentifierScheme(AbstractDataCiteElement):
 
     def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
         """Return an XML representation of the IdentifierScheme object.
-        
+
         Args:
             parent (ET.Element | None): The parent element to which the XML element will be added
                 If None, a new element will be created.
@@ -548,7 +552,8 @@ class Funder(AbstractDataCiteElement):
         name (str | None): The name of the funder (e.g., "National Science Foundation").
         identifier (str | None): The identifier of the funder (e.g., "https://ror.org/03efmqc40").
         identifier_type (str | None): The type of the identifier (e.g., "ROR", "ISNI", etc.).
-            Must be provided if identifier is provided. Allowed values are "Crossref Funder ID", "GRID", "ISNI", "ROR", and "Other".
+            Must be provided if identifier is provided. Allowed values are
+            "Crossref Funder ID", "GRID", "ISNI", "ROR", and "Other".
     """
 
     name: str | None = None
@@ -602,9 +607,9 @@ class Funder(AbstractDataCiteElement):
 
     def as_invenio_dict(self) -> dict:
         """Return a dictionary representation s expected by the invenio API.
-        
+
         Returns:
-            dict: A dictionary representation of the Funder object as expected by the invenio API.  
+            dict: A dictionary representation of the Funder object as expected by the invenio API.
         """
         data = {
             "name": self.name,
@@ -619,7 +624,7 @@ class Funder(AbstractDataCiteElement):
         this method is not implemented.
 
         Raises:
-            NotImplementedError: This method is not implemented for Funder. 
+            NotImplementedError: This method is not implemented for Funder.
             Use Funding instead which will include the funder information.
         """
         raise NotImplementedError(
@@ -684,7 +689,7 @@ class Award(AbstractDataCiteElement):
 
     def as_invenio_dict(self) -> dict:
         """Return a dictionary representation of the Award object.
-        
+
         Returns:
             dict: A dictionary representation of the Award object.
         """
@@ -734,7 +739,7 @@ class Funding(AbstractDataCiteElement):
 
     def as_invenio_dict(self) -> dict:
         """Return a dictionary representation in Invenio RDM format.
-        
+
         Returns:
             dict: A dictionary representation of the Funding object in Invenio RDM format.
         """
@@ -763,9 +768,9 @@ class Funding(AbstractDataCiteElement):
 
     def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
         """Return an XML representation of the Funding object.
-        
+
         Args:
-            parent (ET.Element | None): The parent element to which the XML element 
+            parent (ET.Element | None): The parent element to which the XML element
                 will be added. If None, a new element will be created.
 
         Returns:
@@ -799,7 +804,8 @@ class NameIdentifier:
     Args:
         identifier (str): The identifier value (e.g., "https://orcid.org/0000-0002-1825-0097").
         identifier_scheme (str): The scheme of the identifier (e.g., "ORCID", "GND", "ISNI", "ROR").
-        scheme_uri (str | None): The URI of the scheme (e.g., "https://orcid.org/"). Optional, but recommended for clarity.
+        scheme_uri (str | None): The URI of the scheme (e.g., "https://orcid.org/").
+            Optional, but recommended for clarity.
     """
 
     identifier: str
@@ -836,9 +842,9 @@ class NameIdentifier:
 
     def as_invenio_dict(self) -> dict:
         """Return a dictionary representation of the NameIdentifier object for Invenio.
-        
+
         Returns:
-            dict: A dictionary representation of the NameIdentifier object. 
+            dict: A dictionary representation of the NameIdentifier object.
         """
         return {
             "identifier": self.identifier,
@@ -846,10 +852,13 @@ class NameIdentifier:
         }
 
     def as_dict(self) -> dict:
-        """Return a dictionary representation of the NameIdentifier object as expected in DataCite JSON.
+        """Return a dictionary representation of the NameIdentifier object.
+
+        This is the JSON-like format as expected in DataCite JSON.
 
         Returns:
-            dict: A dictionary representation of the NameIdentifier object as expected in DataCite JSON.
+            dict: A dictionary representation of the NameIdentifier object
+                  as expected in DataCite JSON.
         """
         return {
             "nameIdentifier": self.identifier,
@@ -859,9 +868,9 @@ class NameIdentifier:
 
     def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
         """Return an XML representation of the NameIdentifier object.
-        
+
         Args:
-            parent (ET.Element | None): An optional parent XML element to 
+            parent (ET.Element | None): An optional parent XML element to
                 which the NameIdentifier element will be added.
         Returns:
             ET.Element: An XML element representing the NameIdentifier object.
@@ -941,7 +950,7 @@ class PersonOrOrg(AbstractDataCiteElement):
 
     def as_invenio_dict(self) -> dict:
         """Get a dictionary representation object as expected by the invenio API.
-        
+
         Returns:
             dict: A dictionary representation of the PersonOrOrg object.
         """
@@ -961,8 +970,8 @@ class PersonOrOrg(AbstractDataCiteElement):
         """Return a dictionary representation as expected for DataCite JSON.
 
         This method is not implemented for PersonOrOrg, as it depends on the context
-            of the parent element 
-        (e.g., Creator, Contributor) in which it is used. Use the parent elements' 
+            of the parent element
+        (e.g., Creator, Contributor) in which it is used. Use the parent elements'
             as_dict method instead.
 
         Raises:
@@ -976,9 +985,9 @@ class PersonOrOrg(AbstractDataCiteElement):
     def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
         """Return an XML representation of the PersonOrOrg object.
 
-        This method is not implemented for PersonOrOrg, as it depends on the 
-            context of the parent element 
-        (e.g., Creator, Contributor) in which it is used. Use the parent elements' 
+        This method is not implemented for PersonOrOrg, as it depends on the
+            context of the parent element
+        (e.g., Creator, Contributor) in which it is used. Use the parent elements'
             as_xml method instead.
 
         Raises:
@@ -1137,7 +1146,6 @@ class Creator(AbstractDataCiteElement):
             data["affiliations"].append(affiliation.as_invenio_dict())
         return data
 
-
     def as_dict(self) -> dict:
         """Return a dictionary representation of the Creator object as expected in DataCite JSON.
 
@@ -1161,9 +1169,9 @@ class Creator(AbstractDataCiteElement):
 
     def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
         """Return an XML representation of the Creator object.
-        
+
         Args:
-            parent (ET.Element | None): The parent XML element to which the 
+            parent (ET.Element | None): The parent XML element to which the
                 creator will be added. If None, a new element will be created.
 
         Returns:
@@ -1217,10 +1225,14 @@ class Rights(AbstractDataCiteElement):
     """A class representing rights information.
 
     Args:
-        rights_id (str | None): The identifier for the rights (e.g., "CC-BY-4.0"). Optional if title or description is provided.
-        title (LocalizedString | None): The localized title of the rights. Optional if rights_id or description is provided.
-        description (LocalizedString | None): The localized description of the rights. Optional if rights_id or title is provided.
-        link (str | None): A link to the rights information (e.g., "https://creativecommons.org/licenses/by/4.0/"). Optional.
+        rights_id (str | None): The identifier for the rights (e.g., "CC-BY-4.0").
+            Optional if title or description is provided.
+        title (LocalizedString | None): The localized title of the rights.
+            Optional if rights_id or description is provided.
+        description (LocalizedString | None): The localized description of the rights.
+            Optional if rights_id or title is provided.
+        link (str | None): A link to the rights information
+            (e.g., "https://creativecommons.org/licenses/by/4.0/"). Optional.
     """
 
     rights_id: str | None = None
@@ -1267,7 +1279,7 @@ class Rights(AbstractDataCiteElement):
 
     def as_dict(self) -> dict:
         """Get a dictionary representation of the Rights object as expected in DataCite JSON.
-        
+
         Returns:
             dict: A dictionary representation of the Rights object as expected in DataCite JSON.
         """
@@ -1281,9 +1293,9 @@ class Rights(AbstractDataCiteElement):
 
     def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
         """Return an XML representation of the Rights object.
-        
+
         Args:
-            parent (ET.Element | None): The parent XML element to which 
+            parent (ET.Element | None): The parent XML element to which
                 the rights will be added. If None, a new element will be created.
 
         Returns:
@@ -1344,12 +1356,18 @@ class Rights(AbstractDataCiteElement):
             case "CC-BY-NC-SA-4.0":
                 self.title = LocalizedString(
                     lang="en",
-                    value="Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License",
+                    value=(
+                        "Creative Commons Attribution-NonCommercial-ShareAlike 4.0 "
+                        "International License"
+                    ),
                 )
             case "CC-BY-NC-ND-4.0":
                 self.title = LocalizedString(
                     lang="en",
-                    value="Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License",
+                    value=(
+                        "Creative Commons Attribution-NonCommercial-NoDerivatives "
+                        "4.0 International License"
+                    ),
                 )
             case "CC0-1.0":
                 self.title = LocalizedString(
@@ -1409,7 +1427,7 @@ class Subject(AbstractDataCiteElement):
 
     def as_invenio_dict(self) -> dict:
         """Get a dictionary representation of the Subjects object in Invenio RDM format.
-        
+
         Returns:
             dict: A dictionary representation of the Subjects object in Invenio RDM format.
         """
@@ -1438,7 +1456,8 @@ class Subject(AbstractDataCiteElement):
         """Return an XML representation of the Subject object.
 
         Args:
-            parent (ET.Element | None): The parent XML element to which the subject will be added. If None, a new element will be created.
+            parent (ET.Element | None): The parent XML element to which the
+                subject will be added. If None, a new element will be created.
 
         Returns:
             ET.Element: An XML element representing the Subject object.
@@ -1494,7 +1513,7 @@ class Language(AbstractDataCiteElement):
 
     def as_invenio_dict(self) -> dict:
         """Get a dictionary representation in Invenio RDM.
-        
+
         Returns:
             dict: A dictionary representation of the Language object in Invenio RDM format.
         """
@@ -1508,7 +1527,7 @@ class Language(AbstractDataCiteElement):
 
         Returns:
             dict: A dictionary representation of the Language object as expected in DataCite JSON.
-        """ 
+        """
         return {
             "language": self.language_id,
         }
@@ -1517,7 +1536,8 @@ class Language(AbstractDataCiteElement):
         """Get an XML representation of the Language object.
 
         Args:
-            parent (ET.Element | None): The parent XML element to which the language will be added. If None, a new element will be created.
+            parent (ET.Element | None): The parent XML element to which the
+                language will be added. If None, a new element will be created.
 
         Returns:
             ET.Element: An XML element representing the Language object.
@@ -1604,10 +1624,11 @@ class Identifier(AbstractDataCiteElement):
 
     def __post_init__(self):
         "Validate the Identifier object after initialization and set scheme if necessary."
-        # try to detect the scheme from the identifier if not provided. We support "hdl" and "doi" schemes.
+        # try to detect the scheme from the identifier if not provided.
+        # We support "hdl" and "doi" schemes.
         if self.scheme is None:
             parts = self.identifier.split(":", 1)
-            if len(parts) == 2:
+            if len(parts) == 2:  # noqa: PLR2004
                 self.identifier = parts[1].strip()
                 if parts[0].strip().lower() in ("hdl", "handle"):
                     self.scheme = "hdl"
@@ -1632,7 +1653,8 @@ class Identifier(AbstractDataCiteElement):
         """Get a dictionary representation in Invenio RDM datacite format.
 
         Return:
-            dict: A dictionary representation of the IdentifierScheme object in Invenio RDM datacite format.
+            dict: A dictionary representation of the IdentifierScheme object
+                in Invenio RDM datacite format.
         """
         return {"identifier": self.identifier, "scheme": self.scheme}
 
@@ -1648,7 +1670,8 @@ class Identifier(AbstractDataCiteElement):
     ) -> ET.Element:
         """Return an XML representation of the IdentifierScheme object.
         Args:
-            parent (ET.Element | None): The parent XML element to which the identifier will be added. If None, a new element will be created.
+            parent (ET.Element | None): The parent XML element to which the identifier
+                will be added. If None, a new element will be created.
         Returns:
             ET.Element: An XML element representing the IdentifierScheme object.
         """
@@ -1669,7 +1692,8 @@ class ResourceType(AbstractDataCiteElement):
 
     Args:
         resource_type_id (str): The specific resource type (e.g., "Dataset", "Image", "Text").
-        resource_type_general (str | None): The general resource type (e.g., "Dataset", "Image", "Text"). Optional.
+        resource_type_general (str | None): The general resource type
+            (e.g., "Dataset", "Image", "Text"). Optional.
     """
 
     resource_type_id: str
@@ -1731,9 +1755,9 @@ class ResourceType(AbstractDataCiteElement):
 
     def as_invenio_dict(self) -> dict:
         """Get a dictionary representation in Invenio RDM datacite format.
-        
+
         Returns:
-            dict: A dictionary representation of the ResourceType object 
+            dict: A dictionary representation of the ResourceType object
                 in Invenio RDM datacite format.
         """
         return {
@@ -1744,7 +1768,8 @@ class ResourceType(AbstractDataCiteElement):
         """Get a dictionary representation as a DataCite JSON."
 
         Returns:
-            dict: A dictionary representation of the ResourceType object as expected in DataCite JSON.
+            dict: A dictionary representation of the ResourceType object as
+                expected in DataCite JSON.
         """
         return {
             "resourceType": self.resource_type_id,
@@ -1755,7 +1780,7 @@ class ResourceType(AbstractDataCiteElement):
         """Get an XML representation of the ResourceType object.
 
         Args:
-            parent (ET.Element | None): The parent XML element to which the resourceType 
+            parent (ET.Element | None): The parent XML element to which the resourceType
                 will be added. If None, a new element will be created.
         Returns:
             ET.Element: An XML element representing the ResourceType object.
@@ -1781,7 +1806,8 @@ class Description(AbstractDataCiteElement):
         description (LocalizedString): The description text.
         description_type (str): The type of the description. Must be one of the allowed types.
             If not set, defaults to "Other".
-            Allowed types are: "Abstract", "Methods", "SeriesInformation", "TableOfContents", "TechnicalInfo", "Other".
+            Allowed types are: "Abstract", "Methods", "SeriesInformation", "TableOfContents",
+                "TechnicalInfo", "Other".
     """
 
     description: LocalizedString
@@ -1806,16 +1832,16 @@ class Description(AbstractDataCiteElement):
 
     def as_invenio_dict(self) -> dict:
         """Get a dictionary representation of the Description object in Invenio RDM datacite format.
-        
+
         Returns:
-            dict: A dictionary representation of the Description object in 
+            dict: A dictionary representation of the Description object in
                 Invenio RDM datacite format.
         """
         return self.description.value
 
     def as_dict(self) -> dict:
         """Get a dictionary as expected by the DataCite JSON format.
-        
+
         Returns:
             dict: A dictionary representation of the Description object in DataCite JSON format.
         """
@@ -1827,9 +1853,10 @@ class Description(AbstractDataCiteElement):
 
     def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
         """Get an XML representation of the Description object.
-        
+
         Args:
-            parent (ET.Element | None): The parent XML element to which the description will be added. If None, a new element will be created.
+            parent (ET.Element | None): The parent XML element to which the
+                description will be added. If None, a new element will be created.
         Returns:
             ET.Element: An XML element representing the Description object.
         """
@@ -1913,7 +1940,7 @@ class Contributor(AbstractDataCiteElement):
 
     def add_affiliation(self, affiliation: Affiliation):
         """Add an affiliation to the Contributor object.
-        
+
         Args:
             affiliation (Affiliation): The affiliation to add.
         """
@@ -1921,7 +1948,7 @@ class Contributor(AbstractDataCiteElement):
 
     def add_name_identifier(self, name_identifier: IdentifierScheme):
         """Add a name identifier to the Contributor object.
-        
+
         Args:
             name_identifier (IdentifierScheme): The name identifier to add.
         """
@@ -1931,7 +1958,8 @@ class Contributor(AbstractDataCiteElement):
         """Get a dictionary as expected by the Invenio RDM format.
 
         Returns:
-            dict: A dictionary representation of the Contributor object in Invenio RDM datacite format.
+            dict: A dictionary representation of the Contributor object in
+                Invenio RDM datacite format.
         """
         data = {
             "person_or_org": self.person_or_org.as_invenio_dict(),
@@ -1940,10 +1968,11 @@ class Contributor(AbstractDataCiteElement):
         }
         for affiliation in self.affiliations:
             data["affiliations"].append(affiliation.as_invenio_dict())
-        # There seems to be a mismatch between the Contributor and PersonOrOrg classes regarding name identifiers.
-        # The Contributor class has a list of name_identifiers, but the PersonOrOrg class also has a list of
-        # name_identifiers.
-        # Depending on the intended design, you might want to clarify where the name identifiers should be stored.
+        # There seems to be a mismatch between the Contributor and PersonOrOrg classes
+        # regarding name identifiers. The Contributor class has a list of
+        # name_identifiers, but the PersonOrOrg class also has a list of name_identifiers.
+        # Depending on the intended design, you might want to clarify where the name
+        # identifiers should be stored.
         # For now, I will include both in the invenio dict representation.
         for name_identifier in self.name_identifiers:
             data["person_or_org"]["identifiers"].append(
@@ -1952,11 +1981,11 @@ class Contributor(AbstractDataCiteElement):
         return data
 
     def as_dict(self) -> dict:
-        """Return a dictionary representation of the Contributor object as expected in DataCite JSON.
+        """Return the Contributor object as a dict expected in DataCite JSON.
 
         Returns:
             dict: A dictionary representation of the Contributor object in DataCite JSON format.
-       """
+        """
         data = {
             "name": self.person_or_org.name,
             "nameType": self.person_or_org.entity_type,
@@ -1977,9 +2006,10 @@ class Contributor(AbstractDataCiteElement):
 
     def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
         """Return an XML representation of the Contributor object.
-        
+
         Args:
-            parent (ET.Element | None): The parent element to which the contributor element will be added.
+            parent (ET.Element | None): The parent element to which the 
+                contributor element will be added.
 
         Returns:
             ET.Element: The XML element representing the Contributor object.
@@ -2037,25 +2067,37 @@ class Contributor(AbstractDataCiteElement):
 class Metadata(AbstractDataCiteElement):
     """A subset of metadata for a DataCite record.
 
-    Does not include all possible fields, but includes the most commonly used ones and all we use in GAMS.
+    Does not include all possible fields, but includes the most commonly used 
+    ones and all we use in GAMS.
 
     Args:
-        persistent_identifier (Identifier): The persistent identifier for the resource (e.g. a handle or DOI).
-        resource_type_id (ResourceType): The type of the resource (e.g. "Dataset", "Image", "Text").
+        persistent_identifier (Identifier): The persistent identifier for the 
+            resource (e.g. a handle or DOI).
+        resource_type_id (ResourceType): The type of the resource 
+            (e.g. "Dataset", "Image", "Text").
         title (Title): The main title of the resource.
-        publication_date (str | None): The publication date of the resource in "YYYY-MM-DD" format. Optional.
+        publication_date (str | None): The publication date of the resource 
+            in "YYYY-MM-DD" format. Optional.
             If not provided, defaults to the current date.
         creators (list[Creator]): A list of creators of the resource.
-        titles (list[Title]): A list of all titles of the resource, including the main title and any
-            alternative titles.
-        publisher (str): The publisher of the resource. Optional. Defaults to "GAMS".
-        descriptions (list[Description]): A list of descriptions of the resource. Optional.
-        rights (list[Rights]): A list of rights information for the resource. Optional.
-        contributors (list[PersonOrOrg]): A list of contributors to the resource. Optional.
-        subjects (list[Subject]): A list of subjects associated with the resource. Optional.
-        languages (list[Language]): A list of languages associated with the resource. Optional.
-        alternative_identifiers (list[Identifier]): A list of alternative identifiers for the resource. Optional.
-        fundings (list[Funding]): A list of funding information for the resource. Optional.
+        titles (list[Title]): A list of all titles of the resource, including
+            the main title and any alternative titles.
+        publisher (str): The publisher of the resource. Optional. 
+            Defaults to "GAMS".
+        descriptions (list[Description]): A list of descriptions of the resource. 
+            Optional.
+        rights (list[Rights]): A list of rights information for the resource. 
+            Optional.
+        contributors (list[PersonOrOrg]): A list of contributors to the resource. 
+            Optional.
+        subjects (list[Subject]): A list of subjects associated with the resource. 
+            Optional.
+        languages (list[Language]): A list of languages associated with the resource. 
+            Optional.
+        alternative_identifiers (list[Identifier]): A list of alternative identifiers 
+            for the resource. Optional.
+        fundings (list[Funding]): A list of funding information for the resource. 
+            Optional.
         dates (list[Date]): A list of dates associated with the resource. Optional.
     """
 
@@ -2097,7 +2139,7 @@ class Metadata(AbstractDataCiteElement):
 
     def as_invenio_dict(self) -> dict:
         """Get a dictionary representation of the Metadata object as expected in Invenio.
-        
+
         Returns:
             dict: A dictionary representation of the Metadata object as expected in Invenio.
         """
@@ -2162,11 +2204,14 @@ class Metadata(AbstractDataCiteElement):
         }
         return data
 
+    # ruff: noqa: PLR0912
+    # pylint: disable=too-many-branches, too-many-statements, too-many-locals
     def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
         """Get an XML representation of the Metadata object as expected in DataCite XML.
-        
+
         Args:
-            parent (ET.Element | None): The parent element to which the XML element will be added. Optional.
+            parent (ET.Element | None): The parent element to which the 
+                XML element will be added. Optional.
 
         Returns:
             ET.Element: An XML element representing the Metadata object.
@@ -2224,9 +2269,9 @@ class Metadata(AbstractDataCiteElement):
 
     def add_creators_from_sip_entry(self, all_creators: str):
         """Add creators to the metadata as specified in the SIP json entry.
-        
+
         Args:
-            all_creators (str): A semicolon-separated string of creator entries.    
+            all_creators (str): A semicolon-separated string of creator entries.
         """
         creators = [c.strip() for c in all_creators.split(";") if c.strip()]
         for creator in creators:
@@ -2262,7 +2307,7 @@ class Metadata(AbstractDataCiteElement):
 
     def set_rights_from_sip_entry(self, rights: str):
         """Set the rights for the metadata.
-        
+
         Args:
             rights (str): A semicolon-separated string of rights entries.
         """
@@ -2271,7 +2316,7 @@ class Metadata(AbstractDataCiteElement):
 
     def set_languages_from_sip_entry(self, languages: str):
         """Set the languages for the metadata.
-        
+
         Args:
             languages (str): A semicolon-separated string of language entries.
         """
@@ -2292,11 +2337,14 @@ class Metadata(AbstractDataCiteElement):
         """Add a date to the metadata.
 
         Args:
-            date (str): The date. Preferably in YYYY-MM-DD format. But eg. years or intervals are also allowed.
-            date_type (str): The type of the date. Must be one of the allowed types.
-            date_type_title (str | None): The title of the date type. Optional. Only used by Invenio
-            date_information (str | None): Additional information about the date. Optional. Eg the date in
-                original format.
+            date (str): The date. Preferably in YYYY-MM-DD format. But eg. 
+                years or intervals are also allowed.
+            date_type (str): The type of the date. Must be one of the
+                allowed types.
+            date_type_title (str | None): The title of the date type. 
+                Optional. Only used by Invenio
+            date_information (str | None): Additional information about the
+                date. Optional. Eg the date in original format.
         """
         self.dates.append(
             Date(
@@ -2319,11 +2367,11 @@ class Metadata(AbstractDataCiteElement):
 
     def add_alternative_identifier(self, identifier: str, scheme: str):
         """Add an alternative identifier to the metadata.
-        
-        
+
+
         Args:
             identifier (str): The identifier.
-            scheme (str): The scheme for the identifier. 
+            scheme (str): The scheme for the identifier.
         """
         id_obj = Identifier(identifier=identifier, scheme=scheme)
         if id_obj not in self.alternative_identifiers:
@@ -2331,7 +2379,7 @@ class Metadata(AbstractDataCiteElement):
 
     def add_funding(self, funder: Funder, award: Award | None = None):
         """Add a funding reference to the metadata.
-        
+
         Args:
             funder (Funder): The funder information.
             award (Award | None): The award information. Optional.
@@ -2355,7 +2403,9 @@ class AccessEmbargo(AbstractDataCiteElement):
 
     Args:
         active (bool): Whether the embargo is active.
-        until (str | None): The date until which the embargo is active, in "YYYY-MM-DD" format. Optional. If not provided, the embargo is considered indefinite.
+        until (str | None): The date until which the embargo is active, 
+            in "YYYY-MM-DD" format. Optional. If not provided, the 
+            embargo is considered indefinite.
         reason (str | None): The reason for the embargo. Optional.
     """
 
@@ -2377,7 +2427,7 @@ class AccessEmbargo(AbstractDataCiteElement):
 
     def as_invenio_dict(self) -> dict:
         """Get a dictionary representation of the AccessEmbargo object in Invenio RDM format.
-        
+
         Returns:
             dict: A dictionary representation of the AccessEmbargo object in Invenio RDM format.
         """
@@ -2389,18 +2439,22 @@ class AccessEmbargo(AbstractDataCiteElement):
         return data
 
     def as_dict(self) -> dict:
-        """Not implemented for AccessEmbargo, because AccessEmbargo is not part of the DataCite schema.
+        """Not implemented for AccessEmbargo.
+        
+        This is not implemented, because AccessEmbargo is not part of the DataCite schema.
 
         Raises:
-            NotImplementedError: This method is not implemented for AccessEmbargo, 
+            NotImplementedError: This method is not implemented for AccessEmbargo,
             because AccessEmbargo is not part of the DataCite schema.
         """
         raise NotImplementedError("as_dict() is not implemented for AccessEmbargo.")
 
     def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
-        """Not implemented for AccessEmbargo, because AccessEmbargo is not part of the DataCite schema.
+        """Not implemented for AccessEmbargo.
+        
+        This is not implemented, because AccessEmbargo is not part of the DataCite schema.
         Raises:
-            NotImplementedError: This method is not implemented for AccessEmbargo, 
+            NotImplementedError: This method is not implemented for AccessEmbargo,
             because AccessEmbargo is not part of the DataCite schema.
         """
         raise NotImplementedError("as_xml() is not implemented for AccessEmbargo.")
@@ -2438,7 +2492,7 @@ class Access(AbstractDataCiteElement):
 
     def as_invenio_dict(self) -> dict:
         """Get a dictionary representation of the Access object in Invenio RDM format.
-        
+
         Returns:
             dict: A dictionary representation of the Access object in Invenio RDM format.
         """
@@ -2451,10 +2505,10 @@ class Access(AbstractDataCiteElement):
 
     def as_dict(self) -> dict:
         """Not implemented for Access, because Access is not part of the DataCite schema.
-        
-        
+
+
         Raises:
-            NotImplementedError: This method is not implemented for Access, 
+            NotImplementedError: This method is not implemented for Access,
             because Access is not part of the DataCite schema.
         """
         raise NotImplementedError("as_dict() is not implemented for Access.")
@@ -2463,7 +2517,7 @@ class Access(AbstractDataCiteElement):
         """Not implemented for Access, because Access is not part of the DataCite schema.
 
         Raises:
-            NotImplementedError: This method is not implemented for Access, because 
+            NotImplementedError: This method is not implemented for Access, because
             Access is not part of the DataCite schema.
         """
         raise NotImplementedError("as_xml() is not implemented for Access.")
@@ -2529,23 +2583,29 @@ class File(AbstractDataCiteElement):
         return data
 
     def as_dict(self) -> dict:
-        """Not implemented for File, because File is not part of the DataCite schema.
+        """Not implemented for File.
+
+        This is not implemented, because File is not part of the DataCite schema.
 
         Raises:
-            NotImplementedError: This method is not implemented for File, because File is not part of the DataCite schema.
+            NotImplementedError: This method is not implemented for File, because 
+                File is not part of the DataCite schema.
         """
         raise NotImplementedError(
-            "as_dict() is not implemented for File, because File is not part of the DataCite schema."
+            "as_dict() is not implemented for File, because File is not part "
+            "of the DataCite schema."
         )
 
     def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
         """Not implemented for File, because File is not part of the DataCite schema.
 
         Raises:
-            NotImplementedError: This method is not implemented for File, because File is not part of the DataCite schema.
+            NotImplementedError: This method is not implemented for File, 
+                because File is not part of the DataCite schema.
         """
         raise NotImplementedError(
-            "as_xml() is not implemented for File, because File is not part of the DataCite schema."
+            "as_xml() is not implemented for File, because File is not part "
+            "of the DataCite schema."
         )
 
     @classmethod
@@ -2638,7 +2698,8 @@ class Files(AbstractDataCiteElement):
         """Not implemented for Files, as Files are not part of the DataCite schema.
 
         Raises:
-            NotImplementedError: This method is not implemented for Files, as Files are not part of the DataCite schema. 
+            NotImplementedError: This method is not implemented for Files, as
+            Files are not part of the DataCite schema.
         """
         raise NotImplementedError("as_dict() is not implemented for Files.")
 
@@ -2647,7 +2708,8 @@ class Files(AbstractDataCiteElement):
         Not implemented for Files, as Files are not part of the DataCite schema.
 
         Raises:
-            NotImplementedError: This method is not implemented for Files, as Files are not part of the DataCite schema.
+            NotImplementedError: This method is not implemented for Files, 
+                as Files are not part of the DataCite schema.
         """
         raise NotImplementedError("as_xml() is not implemented for Files.")
 
@@ -2691,8 +2753,10 @@ class DataCite(AbstractDataCiteElement):
         """Create a DataCite object from a SIP JSON dictionary.
 
         Args:
-            persistent_identifier (str): The persistent identifier for the record (e.g., DOI or Handle).
-            sip_json (dict): The SIP JSON dictionary containing the metadata and file information.
+            persistent_identifier (str): The persistent identifier for the 
+                record (e.g., DOI or Handle).
+            sip_json (dict): The SIP JSON dictionary containing the metadata 
+                and file information.
 
         Returns:
             DataCite: A DataCite object populated with the information from the SIP JSON.
@@ -2712,8 +2776,10 @@ class DataCite(AbstractDataCiteElement):
 
         description_value = sip_json.get("description", "").strip()
         if description_value:
-            metadata.add_description(description_value, lang="eng", description_type="Other")
-        
+            metadata.add_description(
+                description_value, lang="eng", description_type="Other"
+            )
+
         metadata.add_creators_from_sip_entry(sip_json.get("creator", ""))
         metadata.set_rights_from_sip_entry(sip_json.get("rights"))
         metadata.set_languages_from_sip_entry(sip_json.get("lang"))
@@ -2802,8 +2868,8 @@ class DataCite(AbstractDataCiteElement):
         Returns:
             str: The XML string representation of the DataCite object.
         """
-        #xml_element = self.as_xml()
-        #return ET.tostring(
+        # xml_element = self.as_xml()
+        # return ET.tostring(
         #    xml_element, pretty_print=True, encoding="UTF-8", xml_declaration=True
         return self.as_xml_bytes().decode("utf-8")
 

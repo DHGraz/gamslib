@@ -1,4 +1,5 @@
 "Tests for the InvenioAIP class."
+
 from pathlib import Path
 
 import pytest
@@ -21,7 +22,6 @@ def test_invenio_aip_rejects_unknown_format(tmp_path):
         InvenioAIP("hdl:12345", tmp_path / "bundle", package_format="tar")
 
 
-
 def test_invenio_aip_as_zip_supports_context_manager(tmp_path):
     "Test that the zip archive is closed after leaving the context manager."
     with InvenioAIP("hdl:12345", tmp_path / "bundle", package_format="zip") as aip:
@@ -30,6 +30,7 @@ def test_invenio_aip_as_zip_supports_context_manager(tmp_path):
         assert aip.zipfile is not None
     assert aip.zipfile is None
 
+
 def test_invenio_aip_as_dir_supports_context_manager(tmp_path):
     "Test that the zip archive is closed after leaving the context manager."
     with InvenioAIP("hdl:12345", tmp_path / "bundle", package_format="dir") as aip:
@@ -37,6 +38,7 @@ def test_invenio_aip_as_dir_supports_context_manager(tmp_path):
         assert aip.get_content("example.txt") == b"hello world"
         assert aip.zipfile is None
     assert aip.zipfile is None
+
 
 def test_invenio_aip_as_dir_add_and_get_content_roundtrip(tmp_path):
     "Test that adding a file to a directory InvenioAIP and then retrieving it works correctly."
@@ -47,7 +49,7 @@ def test_invenio_aip_as_dir_add_and_get_content_roundtrip(tmp_path):
 
 
 def test_invenio_aip_get_data_files_returns_recursive_paths_and_sizes(tmp_path):
-    "Test that data files are listed recursively with relative paths and sizes." 
+    "Test that data files are listed recursively with relative paths and sizes."
     with InvenioAIP("hdl:12345", tmp_path / "bundle", package_format="zip") as aip:
         aip.add_content("data/dir/example.txt", b"hello world")
         aip.add_content("data/root.txt", b"hi")
@@ -59,11 +61,12 @@ def test_invenio_aip_get_data_files_returns_recursive_paths_and_sizes(tmp_path):
         "data/root.txt": 2,
     }
 
+
 def test_invenio_aip_get_metadata_files_returns_recursive_paths_and_sizes(tmp_path):
-    "Test that data files are listed recursively with relative paths and sizes." 
+    "Test that data files are listed recursively with relative paths and sizes."
     with InvenioAIP("hdl:12345", tmp_path / "bundle", package_format="zip") as aip:
         aip.add_metadata("metadata/profile/profile.json", b'{"key": "value"}')
-        aip.add_metadata("metadata/datacite.xml", b'<foo>bar</foo>')
+        aip.add_metadata("metadata/datacite.xml", b"<foo>bar</foo>")
 
         files = aip.get_metadata_files()
 
@@ -71,6 +74,7 @@ def test_invenio_aip_get_metadata_files_returns_recursive_paths_and_sizes(tmp_pa
         "metadata/profile/profile.json": 16,
         "metadata/datacite.xml": 14,
     }
+
 
 def test_invenio_aip_metadata_roundtrip(tmp_path):
     "Test that adding a metadata file to an InvenioAIP and then retrieving it works correctly."
@@ -81,14 +85,14 @@ def test_invenio_aip_metadata_roundtrip(tmp_path):
 
 
 def test_invenio_aip_get_data_files_on_dir_package(tmp_path):
-    "Test that directory-backed AIPs also expose recursive file metadata." 
+    "Test that directory-backed AIPs also expose recursive file metadata."
     aip = InvenioAIP("hdl:12345", tmp_path / "bundle", package_format="dir")
     aip.add_content(Path("example.txt"), b"hello from dir")
     aip.add_content(Path("DC.xml"), b"hello from dir")
     aip.add_content(Path("foo.jpg"), b"hdfjkdsal")
 
     files = aip.get_content_files()
-    assert len(files) == 3
+    assert len(files) == len(("DC.xml", "example.txt", "foo.jpg"))
     assert files[0].path.as_posix() == "DC.xml"
     assert files[0].size == len(b"hello from dir")
     assert files[1].path.as_posix() == "example.txt"
@@ -98,7 +102,7 @@ def test_invenio_aip_get_data_files_on_dir_package(tmp_path):
 
 
 def test_invenio_aip_get_data_files_on_zip_package(tmp_path):
-    "Test that directory-backed AIPs also expose recursive file metadata." 
+    "Test that directory-backed AIPs also expose recursive file metadata."
     aip = InvenioAIP("hdl:12345", tmp_path / "bundle", package_format="zip")
     aip.add_content(Path("example.txt"), b"hello from zip")
     aip.add_content(Path("DC.xml"), b"hello from zip")
@@ -106,11 +110,10 @@ def test_invenio_aip_get_data_files_on_zip_package(tmp_path):
     aip.write_bagit_files()
 
     files = aip.get_content_files()
-    assert len(files) == len(('DC.xml', 'example.txt', 'foo.jpg'))
+    assert len(files) == len(("DC.xml", "example.txt", "foo.jpg"))
     assert files[0].path.as_posix() == "DC.xml"
     assert files[0].size == len(b"hello from zip")
     assert files[1].path.as_posix() == "example.txt"
     assert files[1].size == len(b"hello from zip")
     assert files[2].path.as_posix() == "foo.jpg"
     assert files[2].size == len(b"hdfjkdsal")
-

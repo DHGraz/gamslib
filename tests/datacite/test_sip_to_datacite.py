@@ -1,17 +1,19 @@
-from pathlib import Path
+"""Tests for the SIP to DataCite conversion functions."""
+
+import json
 import shutil
 import zipfile
+from pathlib import Path
 
 import pytest
-import json
-from gamslib.sip.utils import is_bag
-from gamslib.datacite.models import Creator, PersonOrOrg
+
 from gamslib.datacite.bag_to_datacite import (
-    find_bags,
-    create_invenio_datacite_json,
     create_datacite_json,
     create_datacite_xml,
+    create_invenio_datacite_json,
+    find_bags,
 )
+from gamslib.sip.utils import is_bag
 
 
 @pytest.fixture(name="valid_sip_dir")
@@ -122,10 +124,11 @@ def test_find_sips_from_parent_directory(tmp_path, valid_sip_dir):
     target2 = root_dir / "another_sip_dir"
     shutil.copytree(valid_sip_dir, target2)
     found = list(find_bags(root_dir))
-    assert len(found) == 2
+    assert len(found) == len(("another_sip_dir", valid_sip_dir.name))
     names = [file.name for file in found]
     assert valid_sip_dir.name in names
     assert "another_sip_dir" in names
+
 
 def test_find_sips_from_parent_directory_with_zip_files(tmp_path, valid_sip_zip):
     "Is SIP found, if the argument of find_bags is the parent directory of the SIP zip file?"
@@ -136,7 +139,7 @@ def test_find_sips_from_parent_directory_with_zip_files(tmp_path, valid_sip_zip)
     target2 = root_dir / "another_sip.zip"
     shutil.copy(valid_sip_zip, target2)
     found = list(find_bags(root_dir))
-    assert len(found) == 2
+    assert len(found) == len(("another_sip.zip", valid_sip_zip.name))
     names = [file.name for file in found]
     assert valid_sip_zip.name in names
     assert "another_sip.zip" in names
@@ -153,14 +156,13 @@ def test_find_sips_from_empty_directory(tmp_path):
 def test_create_invenio_datacite_json(valid_sip_dir):
     "Test that create_invenio_datacite builds a DataCite record from a valid SIP bag."
     json_str = create_invenio_datacite_json("hdl:12345/67890", valid_sip_dir)
-    
+
     record = json.loads(json_str)
 
     assert record["metadata"]["title"]["eng"] == "Example Title"
     assert record["access"]["record"] == "public"
     assert record["metadata"]["resource_type"]["id"] == "Dataset"
     assert record["metadata"]["languages"] == [{"id": "deu"}, {"id": "eng"}]
-
 
 
 def test_create_invenio_datacite_json_with_invalid_bag(tmp_path):
@@ -174,16 +176,14 @@ def test_create_invenio_datacite_json_with_invalid_bag(tmp_path):
 
 def test_create_datacite_json(valid_sip_dir):
     "Test the get_datacite_json function."
-    json_str = create_datacite_json("hdl:12345/67890", valid_sip_dir) 
+    json_str = create_datacite_json("hdl:12345/67890", valid_sip_dir)
 
     record = json.loads(json_str)
     assert record["identifier"]["hdl"] == "12345/67890"
 
+
 def test_create_datacite_xml(valid_sip_dir):
     "Test the get_datacite_xml function."
     xml_str = create_datacite_xml("hdl:12345/67890", valid_sip_dir)
-    assert "<identifier identifierType=\"hdl\">12345/67890</identifier>" in xml_str
-    assert "<title xml:lang=\"eng\">Example Title</title>" in xml_str
-
-
-
+    assert '<identifier identifierType="hdl">12345/67890</identifier>' in xml_str
+    assert '<title xml:lang="eng">Example Title</title>' in xml_str

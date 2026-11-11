@@ -36,6 +36,7 @@ class DataFileInfo:
     def __fspath__(self) -> str:
         return str(self.path)
 
+
 class BagInfo:
     """Class to represent the bagit-info.txt file of a SIP or AIP.
 
@@ -95,6 +96,7 @@ class BagInfo:
         """Return the bagit-info.txt content as a string."""
         return "\n".join(f"{key}: {value}" for key, value in self.info.items()) + "\n"
 
+
 class InvenioAIP:
     """Represent an Archival Information Package (AIP) for our invenio instance.
 
@@ -116,7 +118,7 @@ class InvenioAIP:
         pid: str,
         package_path: Path,  # location where the AIP recides on disk
         package_format: str,
-        bag_info: BagInfo | None = None  # optional bagit-info.txt content
+        bag_info: BagInfo | None = None,  # optional bagit-info.txt content
     ):
         """Initialize an InvenioAIP object.
 
@@ -253,12 +255,12 @@ class InvenioAIP:
     @property
     def bag_size(self) -> str:
         """Return the approximate size of the AIP in Megabytes.
-        
-        This is not the exact size of the AIP, but an approximate value as required by the RDA bagit specification.
+
+        This is not the exact size of the AIP, but an approximate value
+        as required by the RDA bagit specification.
         """
         total_size = sum(file_info.size for file_info in self.get_content_files())
         return f"{total_size / (1024 * 1024):.2f} MB"
-
 
     def write_bagit_files(self):
         """Write the metadata files as required by the RDA bagit format.
@@ -282,7 +284,12 @@ class InvenioAIP:
         # construct a bew bagInfo object, partly based on the sip baginfo
         baginfo = BagInfo()
         baginfo.set("Bag-Software-Agent", "GAMS InvenioAIP")
-        baginfo.set("BagIt-Profile-Identifier", "https://raw.githubusercontent.com/RDAResearchDataRepositoryInteropWG/bagit-profiles/master/generic/0.1/profile.json")
+        baginfo.set(
+            "BagIt-Profile-Identifier",
+            ("https://raw.githubusercontent.com/RDAResearchDataRepository"
+             "InteropWG/bagit-profiles/master/generic/0.1/profile.json"
+            )
+        )
         baginfo.set("Bagging-Date", datetime.datetime.now().strftime("%Y-%m-%d"))
         baginfo.set("Payload-Oxum", self.payload_oxum)
         baginfo.set("Bag-Size", self.bag_size)
@@ -290,24 +297,28 @@ class InvenioAIP:
 
         # if sip does not have an External-Description, we use the title from the datacite metadata
         if self.bag_info.get("External-Description") is None:
-            external_description = (self.datacite.metadata.titles[0].title.value
-                if self.datacite and self.datacite.metadata.titles else "")
+            external_description = (
+                self.datacite.metadata.titles[0].title.value
+                if self.datacite and self.datacite.metadata.titles
+                else ""
+            )
         else:
             external_description = self.bag_info.get("External-Description")
         baginfo.set("External-Description", external_description)
 
         # set the source organization and contact email
-        baginfo.set("Source-Organization", self.bag_info.get("Source-Organization", "GAMS"))
+        baginfo.set(
+            "Source-Organization", self.bag_info.get("Source-Organization", "GAMS")
+        )
         baginfo.set("Contact-Email", self.bag_info.get("Contact-Email"))
 
-        # check for additional fields in the sip, which are not set already, and add them to the baginfo
+        # Add additional fields from the sip package
         for key, value in self.bag_info.items():
             if key not in baginfo:
                 baginfo.set(key, value)
 
         # write the bagit-info.txt file
         self._add_file(Path("bagit-info.txt"), baginfo.as_string().encode("utf-8"))
-
 
     def _write_manifest_txt(self):
         """Write the manifest-sha256.txt file to the AIP."""
@@ -369,7 +380,9 @@ class InvenioAIP:
         for file_path in sorted(data_root.rglob("*")):
             if file_path.is_file():
                 relative_path = PurePosixPath(*file_path.relative_to(data_root).parts)
-                files.append(DataFileInfo(path=relative_path, size=file_path.stat().st_size))
+                files.append(
+                    DataFileInfo(path=relative_path, size=file_path.stat().st_size)
+                )
         return files
 
     @classmethod

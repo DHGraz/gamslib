@@ -8,8 +8,9 @@ def test_archival_policy_resolver():
     resolver = ArchivalPolicyResolver()
     assert resolver.resolve({"archivalPolicy": "FORCE_ARCHIVE"}) == "FORCE_ARCHIVE"
     assert resolver.resolve({"archivalPolicy": "FORCE_EXCLUDE"}) == "FORCE_EXCLUDE"
-    # TODO: Add real tests for the DEFAULT case, which should be determined by the content file's properties.
-    # Currently, the resolver defaults to FORCE_ARCHIVE for DEFAULT policies, but this will change.
+    # TODO: Add real tests for the DEFAULT case, which should be determined by
+    # the content file's properties. Currently, the resolver defaults to
+    # FORCE_ARCHIVE for DEFAULT policies, but this will change.
     assert (
         resolver.resolve({"archivalPolicy": "DEFAULT"}) == "FORCE_ARCHIVE"
     )  # Default behavior when policy is DEFAULT
