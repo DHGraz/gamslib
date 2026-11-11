@@ -23,7 +23,7 @@ def test_sip_to_invenio_aip_with_valid_sip_dir(valid_sip_dir, tmp_path):
     """Test the conversion of a SIP to an InvenioAIP."""
     aip_path = tmp_path / "invenio_aip"
     aip = sip_to_invenio_aip(
-        "hdl:12345/67890", valid_sip_dir, aip_path, aip_format="dir"
+        "hdl:12345/67890", "2.0", valid_sip_dir, aip_path, aip_format="dir"
     )
     assert aip_path == aip.package_path
     assert aip.package_path.exists()
@@ -44,5 +44,3 @@ def test_sip_to_invenio_aip_with_valid_sip_dir(valid_sip_dir, tmp_path):
     assert (aip_path / "bagit-info.txt").is_file()
     assert (aip_path / "manifest-sha256.txt").is_file()
     assert (aip_path / "tagmanifest-sha256.txt").is_file()
-# TODO: Das Profile erzeugen und auf einem Server ablegen
-# TODO: evtl. das Profile in jedes AIP dazupacken

@@ -37,7 +37,7 @@ class ArchivalPolicyResolver:
 
 
 def sip_to_invenio_aip(
-    pid: str, sip_path: Path, aip_path: Path, aip_format: str = "zip"
+    pid: str, version: str, sip_path: Path, aip_path: Path, aip_format: str = "zip"
 ) -> InvenioAIP:
     """Convert a SIP to an InvenioAIP.
 
@@ -50,11 +50,9 @@ def sip_to_invenio_aip(
     Use `.get_invenio_datacite()` to get the DataCite JSON as expected by
     Invenio RDM for ingestion.
 
-    The optional configuration parameter allows you to specify additional metadata, which
-    will be used to create the bag-Info.txte a custom configuration for the InvenioAIP.
-
     Args:
         pid (str): The persistent identifier of the GAMS object (the handle).
+        version (str): The version number of the resource. e.g. "1.0", "2.1", etc.
         sip_path (Path): Path to the SIP directory or zip file.
         aip_path (Path): Path where the InvenioAIP will be created.
         aip_format (str): Format of the InvenioAIP, either "zip" or "dir". Default is "zip".
@@ -66,7 +64,7 @@ def sip_to_invenio_aip(
         sipvalidation.validate_bag(sip_path)
     except ValueError as e:
         raise ValueError(f"Validation of the SIP failed: {e}") from e
-    with InvenioAIP(pid, aip_path, aip_format) as aip:
+    with InvenioAIP(pid, version, aip_path, aip_format) as aip:
         # Read the sip.json from the SIP bag
         sip_json = json.loads(siputils.read_from_bag(sip_path, "data/meta/sip.json"))
         # Decide if datastreams with archivalPolicy=DEFAULT should be included in the AIP or not.

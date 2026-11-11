@@ -97,6 +97,8 @@ def fixture_full_metadata(contributor):
         creators=[Creator(person_or_org=person)],
         publication_date=datetime.date(2026, 1, 1).isoformat(),
         publisher="Example Publisher",
+        version="1.0",
+        format="application/pdf",
         rights=[
             Rights(
                 rights_id="CC-BY-4.0",

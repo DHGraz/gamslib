@@ -2086,6 +2086,9 @@ class Metadata(AbstractDataCiteElement):
             Defaults to "GAMS".
         descriptions (list[Description]): A list of descriptions of the resource. 
             Optional.
+        format (str): The format of the resource (default: "application/zip").
+        version (str): The version number of the resource. Optional.
+            Suggested to be a string like "1.0", "2.1", etc.
         rights (list[Rights]): A list of rights information for the resource. 
             Optional.
         contributors (list[PersonOrOrg]): A list of contributors to the resource. 
@@ -2113,6 +2116,8 @@ class Metadata(AbstractDataCiteElement):
     # optional
     publisher: str = DEFAULT_PUBLISHER
     descriptions: list[Description] = field(default_factory=list)
+    format: str = "application/zip" 
+    version: str = ""
     rights: list[Rights] = field(default_factory=list)
     contributors: list[PersonOrOrg] = field(default_factory=list)
     subjects: list[Subject] = field(default_factory=list)
@@ -2152,6 +2157,7 @@ class Metadata(AbstractDataCiteElement):
             if self.descriptions
             else "",
             "publisher": self.publisher,
+            "version": self.version,
             "rights": [right.as_invenio_dict() for right in self.rights],
             "contributors": [
                 contributor.as_invenio_dict() for contributor in self.contributors
@@ -2181,6 +2187,8 @@ class Metadata(AbstractDataCiteElement):
             "creators": [creator.as_dict() for creator in self.creators],
             "resourceType": self.resource_type_id.as_dict(),
             "title": [title.as_dict() for title in self.titles],
+            "format": self.format,
+            "version": self.version,
             "publicationYear": self.publication_date.split("-")[0],
             "descriptions": [description.as_dict() for description in self.descriptions]
             if self.descriptions
@@ -2236,6 +2244,12 @@ class Metadata(AbstractDataCiteElement):
         if self.publication_date:
             pub_date_el = ET.SubElement(el, f"{{{DATACITE_NS}}}publicationYear")
             pub_date_el.text = self.publication_date.split("-")[0]
+        if self.version:
+            version = ET.SubElement(el, f"{{{DATACITE_NS}}}version")
+            version.text = self.version
+        if self.format:
+            resource_format = ET.SubElement(el, f"{{{DATACITE_NS}}}format")
+            resource_format.text = self.format
         if self.contributors:
             contributors_el = ET.SubElement(el, f"{{{DATACITE_NS}}}contributors")
             for contributor in self.contributors:

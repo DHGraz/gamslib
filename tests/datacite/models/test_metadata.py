@@ -115,7 +115,8 @@ def test_as_invenio_dict_with_full_metadata(full_metadata):
         invenio_dict["rights"][0]["link"]
         == "https://creativecommons.org/licenses/by/4.0/"
     )
-
+    assert invenio_dict["version"] == "1.0"
+    assert invenio_dict["contributors"][0]["person_or_org"]["name"] == "Smith, Jane"
     assert invenio_dict["contributors"][0]["person_or_org"]["name"] == "Smith, Jane"
     assert invenio_dict["contributors"][0]["person_or_org"]["type"] == "personal"
     assert invenio_dict["contributors"][0]["role"] == {"id": "Editor"}
@@ -176,6 +177,8 @@ def test_as_dict_with_full_metadata(full_metadata):
     assert dict_repr["resourceType"]["resourceType"] == "Person Dataset"
     assert dict_repr["resourceType"]["resourceTypeGeneral"] == "Dataset"
     assert dict_repr["title"][0] == {"title": "Example Title", "lang": "eng"}
+    assert dict_repr["version"] == "1.0"
+    assert dict_repr["format"] == "application/pdf"
     assert dict_repr["creators"][0]["name"] == "Doe, John"
     assert dict_repr["creators"][0]["nameType"] == "Personal"
     assert dict_repr["publicationYear"] == str(
@@ -251,8 +254,8 @@ def test_as_xml_includes_expected_elements(minimal_metadata):
     assert creator_el.find(f"{{{DATACITE_NS}}}givenName").text == "John"
     assert creator_el.find(f"{{{DATACITE_NS}}}familyName").text == "Doe"
 
-
-def test_as_xml_with_full_metadata(full_metadata):
+# pylint: disable=too-many-locals, too-many-statements
+def test_as_xml_with_full_metadata(full_metadata):  # noqa: PLR0915
     "Test that Metadata.as_xml returns the expected XML structure for full metadata."
 
     xml_element = full_metadata.as_xml()
@@ -275,6 +278,14 @@ def test_as_xml_with_full_metadata(full_metadata):
     assert title_el is not None
     assert title_el.text == "Example Title"
     assert title_el.attrib[f"{{{XML_NS}}}lang"] == "eng"
+
+    version_el = xml_element.find(f"{{{DATACITE_NS}}}version")
+    assert version_el is not None
+    assert version_el.text == "1.0"
+
+    format_el = xml_element.find(f"{{{DATACITE_NS}}}format")
+    assert format_el is not None
+    assert format_el.text == "application/pdf"
 
     creators = xml_element.findall(f".//{{{DATACITE_NS}}}creator")
     assert len(creators) == 1

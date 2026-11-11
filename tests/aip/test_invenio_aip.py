@@ -10,7 +10,7 @@ from gamslib.aip.invenio_aip import InvenioAIP
 def test_invenio_aip_zip_path_adds_suffix(tmp_path):
     "Test that the InvenioAIP constructor adds a .zip suffix to the path when the format is zip."
     # we avoid the context manager here to test the constructor behavior directly
-    aip = InvenioAIP("hdl:12345", tmp_path / "bundle", package_format="zip")
+    aip = InvenioAIP("hdl:12345", "1.1", tmp_path / "bundle", package_format="zip")
     assert aip.package_path == tmp_path / "bundle.zip"
     assert aip.package_format == "zip"
     aip.close()  # cleanup
@@ -19,12 +19,12 @@ def test_invenio_aip_zip_path_adds_suffix(tmp_path):
 def test_invenio_aip_rejects_unknown_format(tmp_path):
     "Test that the InvenioAIP constructor raises a ValueError for an unknown format."
     with pytest.raises(ValueError, match="Invalid format"):
-        InvenioAIP("hdl:12345", tmp_path / "bundle", package_format="tar")
+        InvenioAIP("hdl:12345", "1.1", tmp_path / "bundle", package_format="tar")
 
 
 def test_invenio_aip_as_zip_supports_context_manager(tmp_path):
     "Test that the zip archive is closed after leaving the context manager."
-    with InvenioAIP("hdl:12345", tmp_path / "bundle", package_format="zip") as aip:
+    with InvenioAIP("hdl:12345", "1.1", tmp_path / "bundle", package_format="zip") as aip:
         aip.add_content("example.txt", b"hello world")
         assert aip.get_content("example.txt") == b"hello world"
         assert aip.zipfile is not None
@@ -33,7 +33,7 @@ def test_invenio_aip_as_zip_supports_context_manager(tmp_path):
 
 def test_invenio_aip_as_dir_supports_context_manager(tmp_path):
     "Test that the zip archive is closed after leaving the context manager."
-    with InvenioAIP("hdl:12345", tmp_path / "bundle", package_format="dir") as aip:
+    with InvenioAIP("hdl:12345", "1.1", tmp_path / "bundle", package_format="dir") as aip:
         aip.add_content("example.txt", b"hello world")
         assert aip.get_content("example.txt") == b"hello world"
         assert aip.zipfile is None
@@ -43,14 +43,14 @@ def test_invenio_aip_as_dir_supports_context_manager(tmp_path):
 def test_invenio_aip_as_dir_add_and_get_content_roundtrip(tmp_path):
     "Test that adding a file to a directory InvenioAIP and then retrieving it works correctly."
     package_dir = tmp_path / "bundle"
-    aip = InvenioAIP("hdl:12345", package_dir, package_format="dir")
+    aip = InvenioAIP("hdl:12345", "1.1", package_dir, package_format="dir")
     aip.add_content(Path("example.txt"), b"hello from dir")
     assert aip.get_content(Path("example.txt")) == b"hello from dir"
 
 
 def test_invenio_aip_get_data_files_returns_recursive_paths_and_sizes(tmp_path):
     "Test that data files are listed recursively with relative paths and sizes."
-    with InvenioAIP("hdl:12345", tmp_path / "bundle", package_format="zip") as aip:
+    with InvenioAIP("hdl:12345", "1.1", tmp_path / "bundle", package_format="zip") as aip:
         aip.add_content("data/dir/example.txt", b"hello world")
         aip.add_content("data/root.txt", b"hi")
 
@@ -64,7 +64,7 @@ def test_invenio_aip_get_data_files_returns_recursive_paths_and_sizes(tmp_path):
 
 def test_invenio_aip_get_metadata_files_returns_recursive_paths_and_sizes(tmp_path):
     "Test that data files are listed recursively with relative paths and sizes."
-    with InvenioAIP("hdl:12345", tmp_path / "bundle", package_format="zip") as aip:
+    with InvenioAIP("hdl:12345", "1.1", tmp_path / "bundle", package_format="zip") as aip:
         aip.add_metadata("metadata/profile/profile.json", b'{"key": "value"}')
         aip.add_metadata("metadata/datacite.xml", b"<foo>bar</foo>")
 
@@ -79,14 +79,14 @@ def test_invenio_aip_get_metadata_files_returns_recursive_paths_and_sizes(tmp_pa
 def test_invenio_aip_metadata_roundtrip(tmp_path):
     "Test that adding a metadata file to an InvenioAIP and then retrieving it works correctly."
     package_dir = tmp_path / "bundle"
-    aip = InvenioAIP("hdl:12345", package_dir, package_format="dir")
+    aip = InvenioAIP("hdl:12345", "1.1", package_dir, package_format="dir")
     aip.add_metadata(Path("metadata.json"), b'{"key": "value"}')
     assert aip.get_metadata(Path("metadata.json")) == b'{"key": "value"}'
 
 
 def test_invenio_aip_get_data_files_on_dir_package(tmp_path):
     "Test that directory-backed AIPs also expose recursive file metadata."
-    aip = InvenioAIP("hdl:12345", tmp_path / "bundle", package_format="dir")
+    aip = InvenioAIP("hdl:12345", "1.1", tmp_path / "bundle", package_format="dir")
     aip.add_content(Path("example.txt"), b"hello from dir")
     aip.add_content(Path("DC.xml"), b"hello from dir")
     aip.add_content(Path("foo.jpg"), b"hdfjkdsal")
@@ -103,7 +103,7 @@ def test_invenio_aip_get_data_files_on_dir_package(tmp_path):
 
 def test_invenio_aip_get_data_files_on_zip_package(tmp_path):
     "Test that directory-backed AIPs also expose recursive file metadata."
-    aip = InvenioAIP("hdl:12345", tmp_path / "bundle", package_format="zip")
+    aip = InvenioAIP("hdl:12345", "1.1", tmp_path / "bundle", package_format="zip")
     aip.add_content(Path("example.txt"), b"hello from zip")
     aip.add_content(Path("DC.xml"), b"hello from zip")
     aip.add_content(Path("foo.jpg"), b"hdfjkdsal")

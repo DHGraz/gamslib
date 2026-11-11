@@ -116,6 +116,7 @@ class InvenioAIP:
     def __init__(
         self,
         pid: str,
+        version: str,
         package_path: Path,  # location where the AIP recides on disk
         package_format: str,
         bag_info: BagInfo | None = None,  # optional bagit-info.txt content
@@ -128,6 +129,7 @@ class InvenioAIP:
             package_format: The format of the InvenioAIP, either "zip" or "dir". Default is "zip".
         """
         self.pid = pid
+        self.version = version
         # TODO: validate the scheme and format of the pid? Currently is is validated
         # in the DataCite.from_sip() method, but maybe we should validate it here as well.
         if package_format.lower() not in self.ALLOWED_FORMATS:
@@ -387,13 +389,14 @@ class InvenioAIP:
 
     @classmethod
     def from_sip(
-        cls, pid: str, sip_path: Path, aip_path: Path, aip_format: str = "zip"
+        cls, pid: str, version: str, sip_path: Path, aip_path: Path, aip_format: str = "zip"
     ) -> "InvenioAIP":
         """
         Create an InvenioAIP object from a SIP bag.
 
         Args:
             pid: The persistent identifier of the GAMS object (the handle).
+            version: The version number of the resource. e.g. "1.0", "2.1", etc.
             sip_path: The path to the SIP bag (directory or zip file) to convert.
             aip_path: The path where the InvenioAIP will be created.
             aip_format: The format of the InvenioAIP, either "zip" or "dir".
@@ -403,7 +406,7 @@ class InvenioAIP:
         """
         sip_json = sip.utils.read_from_bag(sip_path, "data/metadata/sip.json")
         bag_info = BagInfo(sip.utils.read_from_bag(sip_path, "bagit-info.txt"))
-        aip = cls(pid, aip_path, aip_format, bag_info=bag_info)
+        aip = cls(pid, version, aip_path, aip_format, bag_info=bag_info)
         new_sip_content_files = []
         try:
             datacite = DataCite.from_sip(pid, sip_json)
