@@ -5,7 +5,7 @@ import warnings
 from collections.abc import Iterator
 from pathlib import Path
 
-from gamslib.sip.utils import is_bag, read_from_bag
+from gamslib.sip.commons import is_bag, read_from_bag
 
 from .factory import DataCiteFactory
 from .models import DataCite

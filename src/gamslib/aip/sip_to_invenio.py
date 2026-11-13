@@ -15,7 +15,7 @@ from gamslib.datacite.models import DataCite
 
 from .invenio_aip import InvenioAIP
 from ..sip import validation as sipvalidation
-from ..sip import utils as siputils
+from ..sip import commons as sipcommons
 
 
 # from ..sip.utils import read_from_bag as read_from_sip
@@ -66,7 +66,7 @@ def sip_to_invenio_aip(
         raise ValueError(f"Validation of the SIP failed: {e}") from e
     with InvenioAIP(pid, version, aip_path, aip_format) as aip:
         # Read the sip.json from the SIP bag
-        sip_json = json.loads(siputils.read_from_bag(sip_path, "data/meta/sip.json"))
+        sip_json = json.loads(sipcommons.read_from_bag(sip_path, "data/meta/sip.json"))
         # Decide if datastreams with archivalPolicy=DEFAULT should be included in the AIP or not.
         aip_content_files = []
         for content_file in sip_json.get("contentFiles", []):
@@ -76,7 +76,7 @@ def sip_to_invenio_aip(
             )
             if content_file["archivalPolicy"] == "FORCE_ARCHIVE":
                 aip_content_files.append(content_file)
-                content = siputils.read_from_bag(sip_path, content_file["bagpath"])
+                content = sipcommons.read_from_bag(sip_path, content_file["bagpath"])
                 # remove /data/content prefix from bagpath to get the relative path inside the AIP
                 relative_path = Path(content_file["bagpath"]).relative_to(
                     "data/content"

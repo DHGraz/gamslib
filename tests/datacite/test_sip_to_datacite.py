@@ -13,7 +13,7 @@ from gamslib.datacite.bag_to_datacite import (
     create_invenio_datacite_json,
     find_bags,
 )
-from gamslib.sip.utils import is_bag
+from gamslib.sip.commons import is_bag
 
 
 @pytest.fixture(name="valid_sip_dir")

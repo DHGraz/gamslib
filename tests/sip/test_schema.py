@@ -6,7 +6,7 @@ import pytest
 import jsonschema
 
 from gamslib.sip import CURRENT_SIP_JSON_SCHEMA_URL
-from gamslib.sip.utils import read_sip_schema_from_package
+from gamslib.sip.commons import read_sip_schema_from_package
 
 gams_schema = read_sip_schema_from_package(CURRENT_SIP_JSON_SCHEMA_URL)
 

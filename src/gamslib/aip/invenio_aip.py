@@ -401,8 +401,8 @@ class InvenioAIP:
 
         :return: An InvenioAIP object.
         """
-        sip_json = sip.utils.read_from_bag(sip_path, "data/metadata/sip.json")
-        bag_info = BagInfo(sip.utils.read_from_bag(sip_path, "bag-info.txt"))
+        sip_json = sip.commons.read_from_bag(sip_path, "data/metadata/sip.json")
+        bag_info = BagInfo(sip.commons.read_from_bag(sip_path, "bag-info.txt"))
         aip = cls(pid, version, aip_path, aip_format, bag_info=bag_info)
         new_sip_content_files = []
         try:
@@ -410,7 +410,7 @@ class InvenioAIP:
 
             for dsid, content_file in datacite.files.entries.items():
                 if content_file.get("archivalPolicy", "DEFAULT").upper() == "DEFAULT":
-                    content = sip.utils.read_from_bag(sip_path, content_file["bagpath"])
+                    content = sip.commons.read_from_bag(sip_path, content_file["bagpath"])
                     aip.add_content(content_file["bagpath"], content)
                     new_sip_content_files.append(content_file["bagpath"])
                 else:

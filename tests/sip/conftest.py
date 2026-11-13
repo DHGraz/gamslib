@@ -2,7 +2,7 @@
 
 import pytest
 
-from gamslib.sip.utils import fetch_json_schema
+from gamslib.sip.commons import fetch_json_schema
 
 
 @pytest.fixture(autouse=True)

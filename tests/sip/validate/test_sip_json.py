@@ -10,7 +10,7 @@ import requests
 
 from gamslib.sip import BagValidationError
 from gamslib.sip import CURRENT_SIP_JSON_SCHEMA_URL as GAMS_SIP_SCHEMA_URL
-from gamslib.sip.utils import fetch_json_schema
+from gamslib.sip.commons import fetch_json_schema
 from gamslib.sip.validation.sip_json import validate_sip_json, validate_tag
 
 

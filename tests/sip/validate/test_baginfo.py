@@ -11,8 +11,8 @@ from gamslib.sip import BagValidationError
 from gamslib.sip.validation.baginfo import validate_payload_oxum
 
 
-class DummyUtils:
-    "A dummy utils class to mock some methods"
+class DummyCommons:
+    "A dummy commons class to mock some methods"
     @staticmethod
     def count_bytes(_):
         "Simulate payload size"
@@ -25,9 +25,9 @@ class DummyUtils:
 
 
 @pytest.fixture(autouse=True)
-def patch_utils(monkeypatch):
-    """Patch the utils module to use DummyUtils for testing."""
-    monkeypatch.setattr(baginfo, "utils", DummyUtils)
+def patch_commons(monkeypatch):
+    """Patch the commons module to use DummyCommons for testing."""
+    monkeypatch.setattr(baginfo, "commons", DummyCommons)
 
 
 @pytest.fixture(name="tmp_bag_dir")
@@ -46,7 +46,7 @@ def test_valid_payload_oxum(tmp_bag_dir):
     """Test the validate_payload_oxum function with a valid payload oxum."""
     # The expected size is 1234 and file count is 5
     # This matches the dummy implementation of count_bytes and count_files
-    # in DummyUtils.
+    # in DummyCommons.
     value = "1234.5"
     # Should not raise
     validate_payload_oxum(value, tmp_bag_dir)
@@ -76,7 +76,7 @@ def test_wrong_size(tmp_bag_dir, monkeypatch):
     This simulates a mismatch between the expected and actual payload size.
     """
     # Patch count_bytes to return a different value
-    monkeypatch.setattr(DummyUtils, "count_bytes", staticmethod(lambda path: 9999))
+    monkeypatch.setattr(DummyCommons, "count_bytes", staticmethod(lambda path: 9999))
     value = "1234.5"
     with pytest.raises(BagValidationError) as excinfo:
         validate_payload_oxum(value, tmp_bag_dir)
@@ -89,7 +89,7 @@ def test_wrong_file_count(tmp_bag_dir, monkeypatch):
     This simulates a mismatch between the expected and actual file count.
     """
     # Patch count_files to return a different value
-    monkeypatch.setattr(DummyUtils, "count_files", staticmethod(lambda path: 99))
+    monkeypatch.setattr(DummyCommons, "count_files", staticmethod(lambda path: 99))
     value = "1234.5"
     with pytest.raises(BagValidationError) as excinfo:
         validate_payload_oxum(value, tmp_bag_dir)

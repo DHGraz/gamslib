@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from gamslib.sip import utils
+from gamslib.sip import commons
 
 
 def make_contentfile_for_sip_json(file_path: Path):
@@ -115,8 +115,8 @@ def fix_payload_oxums(bag_dir: Path):
 
     Set the correct payload oxums for the test data.
     """
-    total_bytes = utils.count_bytes(bag_dir / "data")
-    num_of_files = utils.count_files(bag_dir / "data")
+    total_bytes = commons.count_bytes(bag_dir / "data")
+    num_of_files = commons.count_files(bag_dir / "data")
 
     fixed_lines = []
     with (bag_dir / "bag-info.txt").open(

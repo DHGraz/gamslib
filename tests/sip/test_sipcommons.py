@@ -1,4 +1,4 @@
-"""Unit tests for the gamspackaging.utils module."""
+"""Unit tests for the gamspackaging.commons module."""
 
 import json
 from pathlib import Path
@@ -9,10 +9,10 @@ import zipfile
 import pytest
 import requests
 
-from gamslib.sip import BagValidationError, utils
+from gamslib.sip import BagValidationError, commons
 from gamslib.sip import CURRENT_SIP_JSON_SCHEMA_URL
 
-from gamslib.sip.utils import (
+from gamslib.sip.commons import (
     count_bytes,
     count_files,
     fetch_json_schema,
@@ -230,7 +230,7 @@ def test_read_sip_schema_from_package_reads_json():
     schema_dict = read_sip_schema_from_package(CURRENT_SIP_JSON_SCHEMA_URL)
     # and now read it directly from the file to compare
     local_schema_path = (
-        Path(utils.__file__).parent
+        Path(commons.__file__).parent
         / "resources"
         / CURRENT_SIP_JSON_SCHEMA_URL.rsplit("/", maxsplit=1)[-1]
     )
@@ -254,7 +254,7 @@ def test_read_sip_schema_from_package_raises_on_invalid_json(monkeypatch, tmp_pa
     schema_path = resources_dir / schema_name
     schema_path.write_text("{invalid json}")
 
-    monkeypatch.setattr("gamslib.sip.utils.RESOURCE_PATH", schema_path.parent)
+    monkeypatch.setattr("gamslib.sip.commons.RESOURCE_PATH", schema_path.parent)
 
     with pytest.raises(json.JSONDecodeError):
         read_sip_schema_from_package(CURRENT_SIP_JSON_SCHEMA_URL)
@@ -265,13 +265,13 @@ def test_fetch_json_schema_embedded(monkeypatch):
     # Patch read_sip_schema_from_package to return a known dict
     expected_schema = {"type": "object"}
     monkeypatch.setattr(
-        "gamslib.sip.utils.read_sip_schema_from_package", lambda x: expected_schema
+        "gamslib.sip.commons.read_sip_schema_from_package", lambda x: expected_schema
     )
     result = fetch_json_schema(CURRENT_SIP_JSON_SCHEMA_URL)
     assert result == expected_schema
 
 
-@patch("gamslib.sip.utils.requests.get")
+@patch("gamslib.sip.commons.requests.get")
 def test_fetch_json_schema_success(mock_get):
     "Test fetching a JSON schema successfully from a URL."
     mock_response = MagicMock()
@@ -284,7 +284,7 @@ def test_fetch_json_schema_success(mock_get):
     mock_get.assert_called_once_with(url, timeout=20)
 
 
-@patch("gamslib.sip.utils.requests.get")
+@patch("gamslib.sip.commons.requests.get")
 def test_fetch_json_schema_http_error(mock_get):
     "Test fetching a JSON schema that results in an HTTP error."
     mock_response = MagicMock()
@@ -297,7 +297,8 @@ def test_fetch_json_schema_http_error(mock_get):
     assert "HTTP status code 404" in str(excinfo.value)
 
 
-@patch("gamslib.sip.utils.requests.get")
+
+@patch("gamslib.sip.commons.requests.get")
 def test_fetch_json_schema_request_exception(mock_get):
     "Test fetching a JSON schema that raises a request exception."
     mock_get.side_effect = requests.RequestException("Connection error")
@@ -307,7 +308,7 @@ def test_fetch_json_schema_request_exception(mock_get):
     assert "Failed to fetch JSON schema" in str(excinfo.value)
 
 
-@patch("gamslib.sip.utils.requests.get")
+@patch("gamslib.sip.commons.requests.get")
 def test_fetch_json_schema_invalid_json(mock_get):
     "Test fetching a JSON schema that returns invalid JSON."
     mock_response = MagicMock()
@@ -322,7 +323,7 @@ def test_fetch_json_schema_invalid_json(mock_get):
     assert "not a valid JSON document" in str(excinfo.value)
 
 
-@patch("gamslib.sip.utils.requests.get")
+@patch("gamslib.sip.commons.requests.get")
 def test_fetch_json_schema_json_decode_error(mock_get):
     "Test fetching a JSON schema that returns invalid JSON (decode error)."
     mock_response = MagicMock()
@@ -335,7 +336,8 @@ def test_fetch_json_schema_json_decode_error(mock_get):
     assert "not a valid JSON document" in str(excinfo.value)
 
 
-@patch("gamslib.sip.utils.requests.get")
+
+@patch("gamslib.sip.commons.requests.get")
 def test_fetch_json_schema_json_type_error(mock_get):
     "Test fetching a JSON schema that returns invalid JSON (type error)."
     mock_response = MagicMock()

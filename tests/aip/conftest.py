@@ -6,7 +6,7 @@ from click import Path
 import pytest
 import datetime
 
-from gamslib.sip.utils import count_bytes, count_files
+from gamslib.sip.commons import count_bytes, count_files
 
 def create_baginfo(
     bag_dir: Path,

@@ -18,7 +18,7 @@ from datetime import datetime
 from pathlib import Path
 import re
 
-from .. import utils, BagValidationError
+from .. import commons, BagValidationError
 
 
 def validate_required_baginfo_entries(entries: list[tuple[str, str]]) -> None:
@@ -91,7 +91,7 @@ def validate_payload_oxum(value: str, bag_dir: Path) -> None:
         )
     size, file_count = value.split(".")
     size = int(size)
-    real_size = utils.count_bytes(bag_dir / "data")
+    real_size = commons.count_bytes(bag_dir / "data")
     if real_size != size:
         raise BagValidationError(
             (
@@ -100,7 +100,7 @@ def validate_payload_oxum(value: str, bag_dir: Path) -> None:
                 f"the actual payload size: {real_size}"
             )
         )
-    real_file_count = utils.count_files(bag_dir / "data")
+    real_file_count = commons.count_files(bag_dir / "data")
     if real_file_count != int(file_count):
         raise BagValidationError(
             (

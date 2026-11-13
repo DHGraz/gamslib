@@ -22,7 +22,7 @@ import jsonschema
 import referencing
 
 from gamslib.sip import CURRENT_SIP_JSON_SCHEMA_URL as GAMS_SIP_SCHEMA_URL
-from gamslib.sip.utils import fetch_json_schema
+from gamslib.sip.commons import fetch_json_schema
 
 from .. import DEPRECATED_SIP_JSON_SCHEMA_URLS, BagValidationError
 

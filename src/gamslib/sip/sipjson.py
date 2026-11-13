@@ -11,7 +11,7 @@ from gamslib.objectcsv.objectcsvmanager import ObjectCSVManager
 from gamslib.objectcsv.utils import split_entry
 from gamslib.sip import CURRENT_SIP_JSON_SCHEMA_URL
 from gamslib.sip.validation import validate_datastream_id
-from gamslib.sip.utils import md5hash, sha512hash
+from gamslib.sip.commons import md5hash, sha512hash
 
 logger = logging.getLogger(__name__)
 
