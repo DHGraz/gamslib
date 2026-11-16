@@ -19,6 +19,7 @@ import re
 import warnings
 
 import jsonschema
+from langcodes import Language
 import referencing
 
 from gamslib.sip import CURRENT_SIP_JSON_SCHEMA_URL as GAMS_SIP_SCHEMA_URL
@@ -75,6 +76,28 @@ def is_allowed_schema_url(url: str) -> bool:
         return True
     return False
 
+
+def validate_languages(languages: list) -> None:
+    """
+    Validate the languages field in the sip.json.
+
+    Args:
+        languages (list): List of language entries.
+
+    Raises:
+        BagValidationError: If any language entry is invalid.
+    """
+    for lang in languages:
+        if not isinstance(lang, str):
+            raise BagValidationError(f"Language entry '{lang}' is not a string")
+        stripped_lang = lang.strip()
+        try:
+            if not Language.get(stripped_lang).is_valid():  # This will raise ValueError if invalid
+                raise BagValidationError(f"Invalid language entry '{stripped_lang}'")
+        except Exception as e:
+            raise BagValidationError(f"Invalid language entry '{stripped_lang}': {e}") from e
+
+    
 def validate_sip_json(bag_dir: Path) -> None:
     """
     Validate the sip.json file in a Bagit directory.
@@ -123,3 +146,6 @@ def validate_sip_json(bag_dir: Path) -> None:
         raise BagValidationError(
             f"Failed to resolve a reference in the JSON Schema: {e}"
         ) from e
+
+    # We found, that people seem to forget about delimiters in languages
+    validate_languages(data.get("lang", []))

@@ -11,7 +11,11 @@ import requests
 from gamslib.sip import BagValidationError
 from gamslib.sip import CURRENT_SIP_JSON_SCHEMA_URL as GAMS_SIP_SCHEMA_URL
 from gamslib.sip.commons import fetch_json_schema
-from gamslib.sip.validation.sip_json import validate_sip_json, validate_tag
+from gamslib.sip.validation.sip_json import (
+    validate_languages,
+    validate_sip_json,
+    validate_tag,
+)
 
 
 @pytest.fixture(name="tmp_bag_dir")
@@ -217,6 +221,23 @@ def test_validate_sip_json_schema_validation_error(valid_bag_dir):
 
     with pytest.raises(BagValidationError, match=r"Invalid JSON in sip.json"):
         validate_sip_json(valid_bag_dir)
+
+
+def test_validate_languages_accepts_valid_language_codes():
+    """A valid BCP 47 / ISO language code should be accepted."""
+    validate_languages(["en", "de", "fr-CA", "zh-Hans"]) is None
+
+
+def test_validate_languages_rejects_invalid_language_code():
+    """An unknown or malformed language code should raise a BagValidationError."""
+    with pytest.raises(BagValidationError, match="Invalid language entry 'xx'"):
+        validate_languages(["xx"])
+
+    with pytest.raises(BagValidationError, match="Language entry '123' is not a string"):
+        validate_languages([123])
+
+    with pytest.raises(BagValidationError, match="Invalid language entry 'en de'"):
+        validate_languages(["en de"])
 
 
 def test_validate_sip_json_schema_error(monkeypatch, tmp_bag_dir):
