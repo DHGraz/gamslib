@@ -256,7 +256,7 @@ def collect_datastream_data(
     format_info: FormatInfo = formatdetect.detect_format(ds_file)
 
     return DSData(
-        dspath=str(ds_file.relative_to(object_dir)),  # objectsdir
+        dspath=ds_file.relative_to(object_dir).as_posix(),  # objectsdir
         dsid=dsid,
         title=make_ds_title(dsid, format_info),
         description=make_ds_description(dsid, format_info),
