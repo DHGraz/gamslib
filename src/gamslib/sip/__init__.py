@@ -25,6 +25,8 @@ CURRENT_SIP_JSON_SCHEMA_URL: Final = (
 
 # These deprected versions of the GAMS SIP JSON schema are still supported for validation,
 # but should not be used for new SIPs.
-DEPRECATED_SIP_JSON_SCHEMA_URLS: Final = []
+DEPRECATED_SIP_JSON_SCHEMA_URLS: Final = [
+    "https://raw.githubusercontent.com/cerndigitalmemory/sip-spec/refs/heads/develop/sip-schema-d1.json"
+]
 
 RESOURCE_PATH = Path(__file__).parent / "resources"

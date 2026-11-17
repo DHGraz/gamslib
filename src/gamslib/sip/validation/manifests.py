@@ -18,7 +18,7 @@ import hashlib
 from pathlib import Path
 
 from .. import BagValidationError
-
+from ..commons import FILES_TO_IGNORE
 
 def validate_manifest_md5(bag_dir: Path) -> None:
     """
@@ -60,7 +60,7 @@ def validate_manifest_md5(bag_dir: Path) -> None:
                 ) from e
     payload_files = [Path(line.split(" ", 1)[1].strip()) for line in lines]
     for file in (bag_dir / "data").rglob("*"):
-        if file.is_file():
+        if file.is_file() and file.name not in FILES_TO_IGNORE:
             file_path = file.relative_to(bag_dir)
             if file_path not in payload_files:
                 raise BagValidationError(
@@ -111,7 +111,7 @@ def validate_manifest_sha512(bag_dir: Path) -> None:
 
     payload_files = [Path(line.split(" ", 1)[1].strip()) for line in lines]
     for file in (bag_dir / "data").rglob("*"):
-        if file.is_file():
+        if file.is_file() and file.name not in FILES_TO_IGNORE:
             file_path = file.relative_to(bag_dir)
             if file_path not in payload_files:
                 raise BagValidationError(

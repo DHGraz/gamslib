@@ -166,9 +166,9 @@ def test_ds_data_guess_missing_values(detector, shared_datadir, monkeypatch):
         ("description", "", "New description", ""),
         ("description", "Old description", "", "Old description"),
         # lang should not be touched
-        ("lang", "en de", "", "en de"),
-        ("lang", "", "en de", ""),
-        ("lang", "en de", "de en", "en de"),
+        ("lang", "en; de", "", "en; de"),
+        ("lang", "", "en; de", ""),
+        ("lang", "en; de", "de; en", "en; de"),
         # tags should not be touched
         ("tags", "tag1; tag2", "", "tag1; tag2"),
         ("tags", "", "tag1; tag2", ""),

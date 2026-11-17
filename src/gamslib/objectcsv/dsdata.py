@@ -158,6 +158,14 @@ class DSData:
                     f"Problem: 'tags' entry in 'datastreams.csv' for '{self.dspath}': {e}"
                 ) from e
 
+        for lang in utils.split_entry(self.lang):
+            stripped_lang = lang.strip()
+            if stripped_lang and not utils.is_valid_language(stripped_lang):
+                raise ValueError(
+                    f"Problem: Unexpected 'lang' entry in 'datastreams.csv' "
+                    f"for '{self.dspath}': '{stripped_lang}' is not a valid language code"
+                )
+
     def guess_missing_values(self, object_path: Path):
         """
         Infer missing metadata values by analyzing the datastream file.

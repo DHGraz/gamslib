@@ -1,1 +1,0 @@
-"""Values und functions that are used in multiple modules of the validation package."""

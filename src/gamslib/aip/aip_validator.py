@@ -23,6 +23,8 @@ import requests
 from gamslib.aip.invenio_aip import PROFILE_URL, InvenioAIP
 
 
+
+
 class BagitProfileCache:
     """A simple cache for the BagIt profile used in validation.
 
@@ -190,13 +192,14 @@ class QuickFormatValidator(BaseValidator):
             if not self._is_allowed_format(content_file_info):
                 report.add_warning(
                     self.name,
-                    f"Unrecognized file format: {content_file_info.get('bagpath')}",
+                    # TODO: improve the message to include the actual format and the expected formats
+                    f"GAMS  file format: {content_file_info.get('bagpath')}",
                 )
 
     def _is_allowed_format(self, content_file_info: dict) -> bool:
         """Check if the content file format is allowed."""
         puid = content_file_info.get("puid", "").lower()
-        mime_type = content_file_info.get("mimeType", "").lower()
+        mime_type = content_file_info.get("mimetype", "").lower()
         extension = Path(content_file_info.get("bagpath", "")).suffix.lower()
         # FIXME: Implement the real checks
         return True
@@ -307,6 +310,10 @@ class AIPValidator:
         with self._package_root(aip) as package_root:
             for validator in self.validators:
                 validator.validate(package_root, report)
+
+        if self.raise_on_error:
+            report.raise_for_errors()
+        return report
 
 
 class ValidatorRegistry:

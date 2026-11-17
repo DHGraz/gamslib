@@ -5,7 +5,13 @@ from pathlib import Path
 import pytest
 
 from gamslib.aip.invenio_aip import InvenioAIP
-from gamslib.aip.aip_validator import ValidationReport, BagitProfileValidator
+from gamslib.aip.aip_validator import (
+    AIPValidator,
+    BagitProfileCache,
+    BagitProfileValidator,
+    BaseValidator,
+    ValidationReport,
+)
 
 
 def test_invenio_aip_zip_path_adds_suffix(tmp_path):
@@ -135,11 +141,67 @@ def test_bagit_profile_validator_accepts_valid_directory_aip(tmp_path):
 
 
 def test_bagit_profile_validator_reports_missing_bagit_file(tmp_path):
-    "BagIt profile validation should fail when the package is missing required bag metadata." 
+    "BagIt profile validation should fail when the package is missing required bag metadata."
     aip = InvenioAIP("hdl:12345", "1.1", tmp_path / "bundle", package_format="dir")
     report = ValidationReport()
 
     BagitProfileValidator().validate(aip.package_path, report)
 
     assert not report.is_valid
-    #assert any(issue.validator == "bagit_profile" for issue in report.issues)
+    assert any(issue.validator == "bagit_profile" for issue in report.issues)
+
+
+def test_aip_validator_runs_validators_for_directory_package(tmp_path):
+    """The AIPValidator should run validators on a directory-backed package."""
+
+    class DummyValidator(BaseValidator):
+        name = "dummy"
+
+        def validate(self, package_root, report):
+            report.add_issue(self.name, "dummy failure")
+
+    aip = InvenioAIP("hdl:12345", "1.1", tmp_path / "bundle", package_format="dir")
+    aip.add_content("example.txt", b"hello")
+    aip.write_bagit_files()
+
+    report = AIPValidator(validators=[DummyValidator()], raise_on_error=False).validate(aip)
+
+    assert not report.is_valid
+    assert any(issue.validator == "dummy" for issue in report.issues)
+
+
+def test_aip_validator_extracts_zip_package_before_validation(tmp_path):
+    """Zip-backed AIPs should be extracted to a temp directory for validation."""
+    aip = InvenioAIP("hdl:12345", "1.1", tmp_path / "bundle", package_format="zip")
+    aip.add_content("example.txt", b"hello")
+    aip.write_bagit_files()
+    aip.close()
+
+    report = AIPValidator(validators=[]).validate(aip)
+
+    assert report.is_valid
+    assert report.issues == []
+
+
+def test_bagit_profile_cache_uses_url_key_for_remote_profiles(monkeypatch, tmp_path):
+    """The cache should keep a profile per URL and reuse it for subsequent requests."""
+    calls = []
+
+    def fake_get(url, timeout=None):
+        calls.append(url)
+
+        class FakeResponse:
+            def json(self):
+                return {"id": url}
+
+        return FakeResponse()
+
+    monkeypatch.setattr("requests.get", fake_get)
+
+    cache = BagitProfileCache()
+    first = cache.get_profile("https://example.com/profile.json")
+    second = cache.get_profile("https://example.com/profile.json")
+
+    assert first == {"id": "https://example.com/profile.json"}
+    assert second == first
+    assert calls == ["https://example.com/profile.json"]

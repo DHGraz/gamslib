@@ -29,17 +29,13 @@ import requests
 
 from gamslib.sip import RESOURCE_PATH, BagValidationError
 
-__all__ = [
-    "count_bytes",
-    "count_files",
-    "fetch_json_schema",
-    "is_bag",
-    "md5hash",
-    "sha512hash",
-]
-
 logger = logging.getLogger(__name__)
 
+# These files might exist in a sip, but are not part of the sip.
+FILES_TO_IGNORE = [
+    ".DS_Store",
+    "Thumbs.db",
+]
 
 def md5hash(file: Path) -> str:
     """
@@ -253,3 +249,12 @@ def read_from_bag(bag_path: Path | str, member_path: str) -> bytes:
         return _read_file_fromzip(bag_path, member_path)
     else:
         raise ValueError(f"Bag path is not a directory or a zip file: {bag_path}")
+
+__all__ = [
+    "count_bytes",
+    "count_files",
+    "fetch_json_schema",
+    "is_bag",
+    "md5hash",
+    "sha512hash",
+]
