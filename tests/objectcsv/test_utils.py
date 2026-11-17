@@ -8,6 +8,7 @@ from gamslib.objectcsv.utils import (
     extract_title_from_lido,
     extract_title_from_tei,
     find_object_root,
+    is_valid_language,
     split_entry,
 )
 
@@ -119,3 +120,19 @@ def test_find_object_root_raises_if_dc_xml_not_found(tmp_path: Path):
 
     with pytest.raises(FileNotFoundError):
         find_object_root(start_path)
+
+
+@pytest.mark.parametrize(
+    "language_code,expected",
+    [
+        ("en", True),
+        ("fr", True),
+        ("fr-CA", True),
+        ("invalid-lang", False),
+        ("", False),
+        ("en de", False),
+    ],
+)
+def test_is_valid_language(language_code: str, expected: bool):
+    """Test that valid language codes are recognized."""
+    assert is_valid_language(language_code) == expected

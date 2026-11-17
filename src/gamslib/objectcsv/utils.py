@@ -8,6 +8,8 @@ import logging
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
+from langcodes import Language
+
 
 from .defaultvalues import NAMESPACES
 
@@ -100,3 +102,19 @@ def distinctify(values: str) -> str:
         if val not in clean_values:
             clean_values.append(val)
     return "; ".join(clean_values)
+
+def is_valid_language(lang: str) -> bool:
+    """
+    Check if a language code is valid.
+
+    Args:
+        lang (str): Language code to validate.
+
+    Returns:
+        bool: True if the language code is valid, False otherwise.
+    """
+    try:
+        Language.get(lang).is_valid()
+        return True
+    except ValueError:
+        return False
