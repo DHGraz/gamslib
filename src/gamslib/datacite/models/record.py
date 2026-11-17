@@ -320,11 +320,19 @@ class Metadata(AbstractDataCiteElement):
             languages (str): A semicolon-separated string of language entries.
         """
         if languages:
-            for lang in languages.split(";"):
-                stripped_lang = lang.strip()
-                if not stripped_lang:
-                    continue
-                self.languages.append(Language.from_bcp47(stripped_lang))
+            if isinstance(languages, list):
+                for lang in languages:
+                    stripped_lang = lang.strip()
+                    if not stripped_lang:
+                        continue
+                    self.languages.append(Language.from_bcp47(stripped_lang))
+            else: # we assume it's a string
+                for lang in languages.split(";"):
+                    stripped_lang = lang.strip()
+                    if not stripped_lang:
+                        continue
+                    self.languages.append(Language.from_bcp47(stripped_lang))
+            
 
     def add_date(
         self,
