@@ -1,13 +1,13 @@
-# The `utils` module
+# The `commons` module
 
 This module provides some utility function needed when dealing with GAMS bags.
 
-::: gamslib.sip.utils
+::: gamslib.sip.commons
     options:
         members:
             - count_bytes
             - count_files
             - fetch_json_schema
             - is_bag
-            - md5hash
+            - sha256hash
             - sha512hash

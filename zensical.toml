@@ -81,7 +81,7 @@ nav = [
         ]},
         {"sip" = [
           "reference/sip/index.md",
-          {"utils" = "reference/sip/utils.md"},
+          {"commons" = "reference/sip/commons.md"},
           {"validaton" = "reference/sip/validation.md"}
           ]},
         {"validation" = "reference/validation/index.md"}
