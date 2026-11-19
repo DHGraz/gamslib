@@ -534,6 +534,16 @@ class Access(AbstractDataCiteElement):
 class File(AbstractDataCiteElement):
     """A class representing a single file in a DataCite record.
 
+    This class is more of a helper class to parse a SIP file entry that part 
+    of the DataCit model. So the Files class does not contain a list of File objects, 
+    but rather a dictionary of file entries. 
+
+    The reasons for this are:
+    
+    1. The DataCite schema does not have a specific representation for files.
+    2. The Invenio RDM format does neither contain data about single files, but we use the file data
+        to decide how the Invenio Datacite values should be set.
+
     Args:
         bucket_id (str): The bucket identifier.
         mimetype (str): The mimetype of the file.

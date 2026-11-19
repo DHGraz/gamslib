@@ -12,6 +12,21 @@ class FormatInfo:
     extension: str
     description: str
 
+    @staticmethod
+    def _normalize_value(value: str | None) -> set[str]:
+        """Normalize values such as comma-separated extension lists or leading dots."""
+        if value is None:
+            return set()
+        normalized = value.strip().lower()
+        if not normalized:
+            return set()
+        values = {
+            part.strip().lstrip(".").lower()
+            for part in normalized.split(",")
+            if part.strip()
+        }
+        return values
+
     def matches(
         self,
         puid: str | None = None,
@@ -24,11 +39,25 @@ class FormatInfo:
                 "At least one of puid, mime_type, or extension must be provided."
             )
 
-        if puid is not None and self.puid == puid:
+        provided_puids = self._normalize_value(puid)
+        if provided_puids and self.puid.lower() in provided_puids:
             return True
-        if mime_type is not None and self.mime_type == mime_type:
+
+        provided_mime_types = self._normalize_value(mime_type)
+        if provided_mime_types and any(
+            candidate in provided_mime_types
+            for candidate in self._normalize_value(self.mime_type)
+        ):
             return True
-        return bool(extension is not None and self.extension == extension)
+
+        provided_extensions = self._normalize_value(extension)
+        if provided_extensions and any(
+            candidate in provided_extensions
+            for candidate in self._normalize_value(self.extension)
+        ):
+            return True
+
+        return False
 
 
 ALLOWED_FORMATS = [

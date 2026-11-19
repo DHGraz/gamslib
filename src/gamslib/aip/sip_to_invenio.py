@@ -10,7 +10,11 @@ import json
 from pathlib import Path
 
 # from gamslib import sip
-from gamslib.aip.aip_validator import AIPValidator
+from gamslib.aip.aip_validator import (
+    AIPValidator,
+    ValidatorFactory as AIPValidatorFactory,
+    ValidatorRegistry,
+)
 from gamslib.datacite.models import DataCite
 
 from .invenio_aip import InvenioAIP
@@ -34,6 +38,7 @@ class ArchivalPolicyResolver:
             # or excluded based on its properties.
             return "FORCE_ARCHIVE"  # TODO
         return policy
+
 
 
 def sip_to_invenio_aip(
@@ -60,6 +65,9 @@ def sip_to_invenio_aip(
     Returns:
         AIP: An InvenioAIP object representing the converted SIP.
     """
+    validation_mode = "fast"
+
+
     try:
         sipvalidation.validate_bag(sip_path)
     except ValueError as e:
@@ -93,10 +101,10 @@ def sip_to_invenio_aip(
         datacite = DataCite.from_sip(pid, sip_json)
         # Set the DataCite metadata in the InvenioAIP
         aip.set_datacite(datacite)
+        aip.write_file_inventory()
         aip.write_bagit_files()
-        # TODO: implement the AIP validation
-        validator = AIPValidator()
         try:
+            validator = AIPValidatorFactory.create(validation_mode)
             validator.validate(aip)
         except ValueError as e:
             raise ValueError(f"Validation of the InvenioAIP failed: {e}") from e

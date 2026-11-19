@@ -22,6 +22,7 @@ import datetime
 
 from gamslib import sip
 from gamslib.datacite.models import DataCite
+from gamslib.datacite.models.record import Files
 
 logger = logging.getLogger(__name__)
 
@@ -276,6 +277,35 @@ class InvenioAIP:
         self._write_bag_info_txt()
         self._write_manifest_txt()
         self._write_tagmanifest_txt()
+
+    def write_file_inventory(self):
+        """Write the file inventory to the AIP.
+
+        The file inventory is a JSON file that contains information about all content files
+        in the AIP. We us this as there is this information would get lost when we convert 
+        the SIP to an InvenioAIP, as the DataCite metadata does not contain information 
+        about the files in the bag.
+        """
+        if not self.datacite:
+            raise ValueError(
+                "DataCite metadata is not set. Run InvenioAPI_from_sip() first."
+            )
+        file_inventory = {}
+        for dc_file in self.datacite.files.entries.values():
+            file_inventory[dc_file["bucket_id"]] = {
+                "key": dc_file["key"],
+                "title": dc_file["metadata"].get("title", ""),
+                "description": dc_file["metadata"].get("description", ""),
+                "creator": dc_file["metadata"].get("creator", ""),
+                "rights": dc_file["metadata"].get("rights", ""),
+                "languages": [lang.strip() for lang in dc_file["metadata"].get("languages", "").split(";") if lang.strip()],
+
+                "size": dc_file.get("size"),
+                "checksum": dc_file["checksum"],
+                "mimetype": dc_file["mimetype"],
+                "puid": dc_file["metadata"].get("puid", ""),
+            }
+        self.add_metadata("file-inventory.json", json.dumps(file_inventory, indent=4).encode("utf-8"))
 
     def _write_bagit_txt(self):
         """Write the bagit.txt file to the AIP."""

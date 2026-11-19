@@ -20,9 +20,8 @@ import json
 
 import requests
 
+from gamslib.aip import allowed_formats
 from gamslib.aip.invenio_aip import PROFILE_URL, InvenioAIP
-
-
 
 
 class BagitProfileCache:
@@ -189,69 +188,73 @@ class QuickFormatValidator(BaseValidator):
     def validate(self, package_root: Path, report: ValidationReport) -> None:
         """Validate the Format of the datastreams."""
         for content_file_info in self._get_content_file_info(package_root, report):
-            if not self._is_allowed_format(content_file_info):
-                report.add_warning(
+            bagpath = content_file_info.get("key") or content_file_info.get("bagpath")
+            if not self._is_allowed_format(content_file_info, bagpath):
+                report.add_issue(
                     self.name,
-                    # TODO: improve the message to include the actual format and the expected formats
-                    f"GAMS  file format: {content_file_info.get('bagpath')}",
+                    f"{bagpath} is not an allowed format for the GAMS repository.",
                 )
 
-    def _is_allowed_format(self, content_file_info: dict) -> bool:
+    def _is_allowed_format(self, content_file_info: dict, bagpath: str | None = None) -> bool:
         """Check if the content file format is allowed."""
-        puid = content_file_info.get("puid", "").lower()
-        mime_type = content_file_info.get("mimetype", "").lower()
-        extension = Path(content_file_info.get("bagpath", "")).suffix.lower()
-        # FIXME: Implement the real checks
-        return True
+        puid = str(content_file_info.get("puid", "") or "").lower()
+        mime_type = str(content_file_info.get("mimetype") or content_file_info.get("mime_type") or "").lower()
+        extension = Path(str(bagpath or content_file_info.get("bagpath") or "")).suffix.lower()
+        for formatinfo in allowed_formats.ALLOWED_FORMATS:
+            if formatinfo.matches(puid=puid, mime_type=mime_type, extension=extension):
+                return True
+        return False
 
     def _get_content_file_info(
         self, package_root: Path, report: ValidationReport
     ) -> list[dict]:
-        """Return a list of content file info dicts from the sip.json file."""
-        sip_data = self._load_sip_json(package_root, report)
-        if not sip_data:
+        """Return a list of content file info dicts from the metadata/file-inventory.json file."""
+        file_inventory_data = self._load_file_inventory_json(package_root, report)
+        if not file_inventory_data:
             return []
-        content_files = sip_data.get("contentFiles", [])
-        if not isinstance(content_files, list):
-            report.add_issue(
-                self.name,
-                "sip.json 'contentFiles' field is not a list.",
-            )
-            return []
-        return content_files
+        return list(file_inventory_data.values())
 
-    def _load_sip_json(self, package_root: Path, report: ValidationReport) -> dict:
-        """Load the sip.json file from the AIP package and return its contents as a dict.
+    def _load_file_inventory_json(
+        self, package_root: Path, report: ValidationReport
+    ) -> dict:
+        """Load the file-inventory.json file from the AIP package and return its contents as a dict.
 
         If the file is missing or cannot be parsed, add an issue to the
         report and return an empty dict.
         """
-        sip_info_path = package_root / "metadata" / "sip.json"
-        if sip_info_path.is_file():
+        file_inventory_path = package_root / "metadata" / "file-inventory.json"
+        if file_inventory_path.is_file():
             try:
-                sip_data = json.loads(sip_info_path.read_text(encoding="utf-8"))
+                file_inventory_data = json.loads(
+                    file_inventory_path.read_text(encoding="utf-8")
+                )
             except json.JSONDecodeError as e:
                 report.add_issue(
                     self.name,
-                    f"Failed to parse sip.json: {e}",
+                    f"Failed to parse file-inventory.json: {e}",
                 )
-                sip_data = {}
+                file_inventory_data = {}
         else:
-            sip_data = {}
+            file_inventory_data = {}
             report.add_issue(
                 self.name,
-                f"Missing sip.json file in expected location: {sip_info_path}",
+                f"Missing file-inventory.json file in expected location: {file_inventory_path}",
             )
-        return sip_data
+        return file_inventory_data
 
 
-class FullFormatValidator(BaseValidator):
+class FullFormatValidator(QuickFormatValidator):
     """Validate the format of the AIP content files."""
 
     name = "full_format_check"
 
     def validate(self, package_root: Path, report: ValidationReport) -> None:
         """Validate that the AIP format is one of the supported formats."""
+        for content_file_info in self._get_content_file_info(package_root, report):
+            bagpath = content_file_info.get("key") or content_file_info.get("bagpath")
+            # Do a format detection and then check if the detected format is allowed.
+            # We also might want a final format validation here?
+
         # TODO: Implement a full format check using the format detection library.
         return
         # for content_file in package_root.rglob("*"):
@@ -365,31 +368,22 @@ class ValidatorFactory:
 
 
 ValidatorRegistry.register(
-    "default",
+    "fast",
     [
         BagitProfileValidator(),
         QuickFormatValidator(),
-        #        BagitProfileValidator(),
-        #        MetadataValidator(),
-        #        ManifestValidator(),
     ],
 )
 
 ValidatorRegistry.register(
-    "strict",
+    "default",
     [
         BagitProfileValidator(),
         FullFormatValidator(),
         # Add more validators as needed
     ],
 )
-ValidatorRegistry.register(
-    "minimal",
-    [
-        BagitProfileValidator(),
-        QuickFormatValidator(),
-    ],
-)
+
 
 # TODO: Update __all__ when th module is finalized and ready for public use
 __all__ = [

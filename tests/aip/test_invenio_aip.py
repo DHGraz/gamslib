@@ -1,5 +1,6 @@
 "Tests for the InvenioAIP class."
 
+import json
 from pathlib import Path
 
 import pytest
@@ -10,8 +11,10 @@ from gamslib.aip.aip_validator import (
     BagitProfileCache,
     BagitProfileValidator,
     BaseValidator,
+    QuickFormatValidator,
     ValidationReport,
 )
+from gamslib.datacite.models import DataCite
 
 
 def test_invenio_aip_zip_path_adds_suffix(tmp_path):
@@ -181,6 +184,167 @@ def test_aip_validator_extracts_zip_package_before_validation(tmp_path):
 
     assert report.is_valid
     assert report.issues == []
+
+
+def test_write_file_inventory_raises_without_datacite(tmp_path):
+    """Writing a file inventory requires DataCite metadata to be attached first."""
+    aip = InvenioAIP("hdl:12345", "1.1", tmp_path / "bundle", package_format="dir")
+
+    with pytest.raises(ValueError, match="DataCite metadata is not set"):
+        aip.write_file_inventory()
+
+
+def test_write_file_inventory_writes_expected_inventory(tmp_path):
+    """The written inventory should reflect the datacite file entries and metadata."""
+    aip = InvenioAIP("hdl:12345", "1.1", tmp_path / "bundle", package_format="dir")
+    sip_json = {
+        "title": "Sample title",
+        "description": "A sample description",
+        "creator": "Doe, Jane; Smith, John",
+        "rights": "CC BY; Apache 2.0",
+        "lang": ["en", "de"],
+        "mainResource": "doc-1",
+        "contentFiles": [
+            {
+                "dsid": "doc-1",
+                "bagpath": "data/content/report.txt",
+                "mimetype": "text/plain",
+                "size": 12,
+                "checksums": ["md5 1234567890abcdef"],
+                "puid": "x-fmt/111",
+                "lang": ["en", "de"],
+            },
+            {
+                "dsid": "image-2",
+                "bagpath": "data/content/image.png",
+                "mimetype": "image/png",
+                "size": 25,
+                "checksums": ["md5 fedcba0987654321"],
+                "puid": "fmt/11",
+                "lang": ["en"],
+            },
+        ],
+    }
+    aip.datacite = DataCite.from_sip("hdl:12345", sip_json)
+
+    aip.write_file_inventory()
+
+    inventory_path = aip.package_path / "metadata" / "file-inventory.json"
+    assert inventory_path.is_file()
+    inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
+
+    assert set(inventory) == {"doc-1", "image-2"}
+    assert inventory["doc-1"]["key"] == "data/content/report.txt"
+    assert inventory["doc-1"]["mimetype"] == "text/plain"
+    assert inventory["doc-1"]["puid"] == "x-fmt/111"
+    assert inventory["doc-1"]["languages"] == ["en", "de"]
+    assert inventory["image-2"]["checksum"].startswith("md5:")
+
+
+def test_quick_format_validator_accepts_allowed_formats(tmp_path):
+    """Allowed content files should pass the quick format validation."""
+    package_root = tmp_path / "bundle"
+    metadata_dir = package_root / "metadata"
+    metadata_dir.mkdir(parents=True)
+    (metadata_dir / "file-inventory.json").write_text(
+        json.dumps(
+            {
+                "f1": {
+                    "key": "data/content/example.txt",
+                    "puid": "x-fmt/111",
+                    "mimetype": "text/plain",
+                },
+                "f2": {
+                    "key": "data/content/image.png",
+                    "puid": "fmt/11",
+                    "mimetype": "image/png",
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    report = ValidationReport()
+    QuickFormatValidator().validate(package_root, report)
+
+    assert report.is_valid
+    assert report.issues == []
+
+
+def test_quick_format_validator_accepts_allowed_format_by_mimetype(tmp_path):
+    """Allowed content files should also validate when they match by MIME type."""
+    package_root = tmp_path / "bundle"
+    metadata_dir = package_root / "metadata"
+    metadata_dir.mkdir(parents=True)
+    (metadata_dir / "file-inventory.json").write_text(
+        json.dumps(
+            {
+                "f1": {
+                    "key": "data/content/document.pdf",
+                    "puid": "unknown",
+                    "mimetype": "application/pdf",
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    report = ValidationReport()
+    QuickFormatValidator().validate(package_root, report)
+
+    assert report.is_valid
+    assert report.issues == []
+
+
+def test_quick_format_validator_accepts_allowed_format_by_extension(tmp_path):
+    """Allowed content files should also validate when they match by file extension."""
+    package_root = tmp_path / "bundle"
+    metadata_dir = package_root / "metadata"
+    metadata_dir.mkdir(parents=True)
+    (metadata_dir / "file-inventory.json").write_text(
+        json.dumps(
+            {
+                "f1": {
+                    "key": "data/content/report.csv",
+                    "puid": "unknown",
+                    "mimetype": "application/octet-stream",
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    report = ValidationReport()
+    QuickFormatValidator().validate(package_root, report)
+
+    assert report.is_valid
+    assert report.issues == []
+
+
+def test_quick_format_validator_rejects_not_allowed_formats(tmp_path):
+    """Disallowed content files should produce a validation error."""
+    package_root = tmp_path / "bundle"
+    metadata_dir = package_root / "metadata"
+    metadata_dir.mkdir(parents=True)
+    (metadata_dir / "file-inventory.json").write_text(
+        json.dumps(
+            {
+                "f1": {
+                    "key": "data/content/forbidden.exe",
+                    "puid": "application/x-msdownload",
+                    "mimetype": "application/octet-stream",
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    report = ValidationReport()
+    QuickFormatValidator().validate(package_root, report)
+
+    assert not report.is_valid
+    assert any(issue.validator == "quick_format_check" for issue in report.issues)
+    assert any("not an allowed format" in issue.message for issue in report.issues)
 
 
 def test_bagit_profile_cache_uses_url_key_for_remote_profiles(monkeypatch, tmp_path):
