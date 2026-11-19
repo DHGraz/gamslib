@@ -273,7 +273,7 @@ def test_from_metadata(dummyobjectcsv):
     assert sip.contentFiles[0].lang == ["en", "fr"]
     assert sip.contentFiles[0].tags == ["footag", "bartag"]
     assert sip.contentFiles[0].puid == "fmt/11"
-    assert "md5" in sip.contentFiles[0].checksums[0]
+    assert "sha256" in sip.contentFiles[0].checksums[0]
     assert "sha512" in sip.contentFiles[0].checksums[1]
     assert sip.contentFiles[0].archivalPolicy == "DEFAULT"
 
@@ -288,8 +288,8 @@ def test_from_metadata(dummyobjectcsv):
     assert sip.contentFiles[1].lang == ["de"]
     assert sip.contentFiles[1].tags == ["tagfoo"]
     assert sip.contentFiles[1].puid == "fmt/43"
-    assert "md5" in sip.contentFiles[0].checksums[0]
-    assert "sha512" in sip.contentFiles[0].checksums[1]
+    assert "sha256" in sip.contentFiles[1].checksums[0]
+    assert "sha512" in sip.contentFiles[1].checksums[1]
     assert sip.contentFiles[1].archivalPolicy == "FORCE_ARCHIVE"
 
 

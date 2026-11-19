@@ -11,7 +11,7 @@ from gamslib.objectcsv.objectcsvmanager import ObjectCSVManager
 from gamslib.objectcsv.utils import split_entry
 from gamslib.sip import CURRENT_SIP_JSON_SCHEMA_URL
 from gamslib.sip.validation import validate_datastream_id
-from gamslib.sip.commons import md5hash, sha512hash
+from gamslib.sip.commons import sha256hash, sha512hash
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +107,7 @@ class SipJson:
             if ds_format:
                 contentfile.puid = ds_format.pronom_id
             contentfile.checksums = [
-                f"md5 {md5hash(ds_path)}",
+                f"sha256 {sha256hash(ds_path)}",
                 f"sha512 {sha512hash(ds_path)}",
             ]
             sip_json.contentFiles.append(contentfile)

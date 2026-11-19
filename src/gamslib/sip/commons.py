@@ -12,7 +12,7 @@ Features:
 Usage:
     Use `validate_object_dir(object_path)` to check an object directory.
     Use `extract_id(path)` to extract and validate an object or datastream ID.
-    Use `md5hash(file)`, `sha512hash(file)`, or `sha256hash(file)` for file checksums.
+    Use `sha512hash(file)`, or `sha256hash(file)` for file checksums.
     Use `count_bytes(root_dir)` or `count_files(root_dir)` for directory statistics.
 """
 
@@ -37,17 +37,14 @@ FILES_TO_IGNORE = [
     "Thumbs.db",
 ]
 
-def md5hash(file: Path) -> str:
+def sha256hash(file: Path) -> str:
     """
-    Calculate the MD5 hash of a file.
+    Calculate the SHA256 hash of a file.
 
     Args:
         file (Path): Path to the file.
-
-    Returns:
-        str: MD5 hash as a hexadecimal string.
     """
-    return hashlib.md5(file.read_bytes()).hexdigest()
+    return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
 def sha512hash(file: Path) -> str:
@@ -113,7 +110,7 @@ def is_bag(bag_path: Path) -> bool:
     """
     expected_files = {
         "bagit.txt",
-        "manifest-md5.txt",
+        "manifest-sha256.txt",
         "manifest-sha512.txt",
         "data/meta/sip.json",
     }
@@ -255,6 +252,6 @@ __all__ = [
     "count_files",
     "fetch_json_schema",
     "is_bag",
-    "md5hash",
+    "sha256hash",
     "sha512hash",
 ]

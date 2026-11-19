@@ -4,13 +4,13 @@ import pytest
 
 from gamslib.sip import BagValidationError
 from gamslib.sip.validation.manifests import (
-    validate_manifest_md5,
+    validate_manifest_sha256,
     validate_manifest_sha512,
 )
 
 # These are the manifest file to be tested and the corresponding validation functions
 manifests_to_test = [
-    ("manifest-md5.txt", validate_manifest_md5),
+    ("manifest-sha256.txt", validate_manifest_sha256),
     ("manifest-sha512.txt", validate_manifest_sha512),
 ]
 

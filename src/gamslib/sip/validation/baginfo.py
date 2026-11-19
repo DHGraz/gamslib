@@ -86,19 +86,7 @@ def validate_payload_oxum(value: str, bag_dir: Path) -> None:
         )
     size = int(m.group(1))
     file_count = int(m.group(2))
-    # parts = value.split(".")
-    # if len(parts) != len(["size", "file_count"]):
-    #     raise BagValidationError(
-    #         f"Value for 'Payload-Oxum' is not valid: {value}. "
-    #         "It must be in the format 'size.file_count'."
-    #     )
-    # if not all(part.isdigit() for part in parts):
-    #     raise BagValidationError(
-    #         f"Value for 'Payload-Oxum' is not valid: {value}. "
-    #         "Both size and file_count must be integers."
-    #     )
-    # size, file_count = value.split(".")
-    # size = int(size)
+
     real_size = commons.count_bytes(bag_dir / "data")
     if real_size != size:
         raise BagValidationError(

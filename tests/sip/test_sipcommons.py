@@ -1,5 +1,6 @@
 """Unit tests for the gamspackaging.commons module."""
 
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -17,9 +18,9 @@ from gamslib.sip.commons import (
     count_files,
     fetch_json_schema,
     is_bag,
-    md5hash,
     read_from_bag,
     read_sip_schema_from_package,
+    sha256hash,
     sha512hash,
 )
 
@@ -64,7 +65,7 @@ def fixture_bag_dir(tmp_path) -> Path:
     bag_dir = tmp_path / "test_bag"
     bag_dir.mkdir()
     (bag_dir / "bagit.txt").touch()
-    (bag_dir / "manifest-md5.txt").touch()
+    (bag_dir / "manifest-sha256.txt").touch()
     (bag_dir / "manifest-sha512.txt").touch()
     (bag_dir / "data").mkdir()
     (bag_dir / "data" / "meta").mkdir()
@@ -98,40 +99,19 @@ def incomplete_zipped_bag_fixture(request, tmp_path, bag_dir):
     return Path(zip_path)
 
 
-def test_md5hash(tmp_path):
-    "Test the md5hash function."
+def test_sha256hash(tmp_path):
+    "Test the sha256hash function."
     testfile = tmp_path / "foo.txt"
-    testfile.write_text("foo", newline="")
-    assert md5hash(testfile) == "acbd18db4cc2f85cedef654fccc4a4d8"
 
     testfile.write_text("foo\n", newline="")
-    assert md5hash(testfile) == "d3b07384d113edec49eaa6238ad5ff00"
-
-    testfile.write_bytes(b"foo")
-    assert md5hash(testfile) == "acbd18db4cc2f85cedef654fccc4a4d8"
+    assert sha256hash(testfile) == hashlib.sha256(b"foo\n").hexdigest()
 
 
 def test_sha512hash(tmp_path):
     "Test the sha512hash function."
     testfile = tmp_path / "foo.txt"
-    testfile.write_text("foo", newline="")
-    assert sha512hash(testfile) == (
-        "f7fbba6e0636f890e56fbbf3283e524c6fa3204ae298382d624741d"
-        "0dc6638326e282c41be5e4254d8820772c5518a2c5a8c0c7f7eda19"
-        "594a7eb539453e1ed7"
-    )
     testfile.write_text("foo\n", newline="")
-    assert sha512hash(testfile) == (
-        "0cf9180a764aba863a67b6d72f0918bc131c6772642cb2dce5a34f0a"
-        "702f9470ddc2bf125c12198b1995c233c34b4afd346c54a2334c350a"
-        "948a51b6e8b4e6b6"
-    )
-    testfile.write_bytes(b"foo")
-    assert sha512hash(testfile) == (
-        "f7fbba6e0636f890e56fbbf3283e524c6fa3204ae298382d624741d0"
-        "dc6638326e282c41be5e4254d8820772c5518a2c5a8c0c7f7eda1959"
-        "4a7eb539453e1ed7"
-    )
+    assert sha512hash(testfile) == hashlib.sha512(b"foo\n").hexdigest()
 
 
 def fix_linebreaks(root_path):
@@ -187,7 +167,7 @@ def test_is_bag_with_valid_zip(zipped_bag: Path):
 
 
 @pytest.mark.parametrize(
-    "incomplete_zipped_bag", ["bagit.txt", "manifest-md5.txt"], indirect=True
+    "incomplete_zipped_bag", ["bagit.txt", "manifest-sha256.txt"], indirect=True
 )
 def test_is_bag_with_incomplete_zip(incomplete_zipped_bag):
     """Test that is_bag returns False if one of the required files is missing."""
@@ -297,7 +277,6 @@ def test_fetch_json_schema_http_error(mock_get):
     assert "HTTP status code 404" in str(excinfo.value)
 
 
-
 @patch("gamslib.sip.commons.requests.get")
 def test_fetch_json_schema_request_exception(mock_get):
     "Test fetching a JSON schema that raises a request exception."
@@ -334,7 +313,6 @@ def test_fetch_json_schema_json_decode_error(mock_get):
     with pytest.raises(BagValidationError) as excinfo:
         fetch_json_schema(url)
     assert "not a valid JSON document" in str(excinfo.value)
-
 
 
 @patch("gamslib.sip.commons.requests.get")

@@ -27,7 +27,7 @@ def test_validate_bag_success(bag_dir):
     with (
         patch("gamslib.sip.validation.bagit.validate_structure") as mock_structure,
         patch("gamslib.sip.validation.bagit.validate_bagit_txt") as mock_bagit_txt,
-        patch("gamslib.sip.validation.manifests.validate_manifest_md5") as mock_md5,
+        patch("gamslib.sip.validation.manifests.validate_manifest_sha256") as mock_md5,
         patch(
             "gamslib.sip.validation.manifests.validate_manifest_sha512"
         ) as mock_sha512,
@@ -64,8 +64,8 @@ def test_validate_bag_dir_not_exists(tmp_path):
             BagValidationError("bagit.txt failed"),
         ),
         (
-            "gamslib.sip.validation.manifests.validate_manifest_md5",
-            BagValidationError("md5 failed"),
+            "gamslib.sip.validation.manifests.validate_manifest_sha256",
+            BagValidationError("sha256 failed"),
         ),
         (
             "gamslib.sip.validation.manifests.validate_manifest_sha512",
@@ -90,8 +90,8 @@ def test_validate_bag_raises_on_validation_failure(bag_dir, fail_func, fail_exce
         "gamslib.sip.validation.bagit.validate_bagit_txt": patch(
             "gamslib.sip.validation.bagit.validate_bagit_txt"
         ),
-        "gamslib.sip.validation.manifests.validate_manifest_md5": patch(
-            "gamslib.sip.validation.manifests.validate_manifest_md5"
+        "gamslib.sip.validation.manifests.validate_manifest_sha256": patch(
+            "gamslib.sip.validation.manifests.validate_manifest_sha256"
         ),
         "gamslib.sip.validation.manifests.validate_manifest_sha512": patch(
             "gamslib.sip.validation.manifests.validate_manifest_sha512"
@@ -106,7 +106,7 @@ def test_validate_bag_raises_on_validation_failure(bag_dir, fail_func, fail_exce
     with (
         patches["gamslib.sip.validation.bagit.validate_structure"] as mock_structure,
         patches["gamslib.sip.validation.bagit.validate_bagit_txt"] as mock_bagit_txt,
-        patches["gamslib.sip.validation.manifests.validate_manifest_md5"] as mock_md5,
+        patches["gamslib.sip.validation.manifests.validate_manifest_sha256"] as mock_sha256,
         patches[
             "gamslib.sip.validation.manifests.validate_manifest_sha512"
         ] as mock_sha512,
@@ -117,7 +117,7 @@ def test_validate_bag_raises_on_validation_failure(bag_dir, fail_func, fail_exce
         for m in [
             mock_structure,
             mock_bagit_txt,
-            mock_md5,
+            mock_sha256,
             mock_sha512,
             mock_sip_json,
             mock_baginfo,
@@ -127,7 +127,7 @@ def test_validate_bag_raises_on_validation_failure(bag_dir, fail_func, fail_exce
         failing_mock = {
             "gamslib.sip.validation.bagit.validate_structure": mock_structure,
             "gamslib.sip.validation.bagit.validate_bagit_txt": mock_bagit_txt,
-            "gamslib.sip.validation.manifests.validate_manifest_md5": mock_md5,
+            "gamslib.sip.validation.manifests.validate_manifest_sha256": mock_sha256,
             "gamslib.sip.validation.manifests.validate_manifest_sha512": mock_sha512,
             "gamslib.sip.validation.sip_json.validate_sip_json": mock_sip_json,
             "gamslib.sip.validation.baginfo.validate_baginfo_text": mock_baginfo,

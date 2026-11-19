@@ -258,7 +258,7 @@ def validate_bag(bag_dir: Path) -> None:
         raise BagValidationError(f"Bag directory {bag_dir} does not exist")
     bagit.validate_structure(bag_dir)
     bagit.validate_bagit_txt(bag_dir)
-    manifests.validate_manifest_md5(bag_dir)
+    manifests.validate_manifest_sha256(bag_dir)
     manifests.validate_manifest_sha512(bag_dir)
     sip_json.validate_sip_json(bag_dir)
     baginfo.validate_baginfo_text(bag_dir)
