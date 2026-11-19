@@ -36,7 +36,7 @@ def validate_structure(bag_dir: Path) -> None:
     required_dirs = ["data", "data/meta", "data/content"]
     required_files = [
         "bagit.txt",
-        "manifest-md5.txt",
+        "manifest-sha256.txt",
         "manifest-sha512.txt",
         "data/meta/sip.json",
         "data/content/DC.xml",

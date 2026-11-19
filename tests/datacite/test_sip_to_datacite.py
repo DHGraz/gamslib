@@ -46,7 +46,7 @@ def valid_sip_dir_fixture(tmp_path: Path) -> Path:
     (meta_dir / "sip.json").write_text(json.dumps(sip_payload), encoding="utf-8")
     (bag_dir / "bagit.txt").write_text("Bag-Software: test\n", encoding="utf-8")
     (bag_dir / "bag-info.txt").write_text("Bag-Software: test\n", encoding="utf-8")
-    (bag_dir / "manifest-md5.txt").write_text("dummy-md5\n", encoding="utf-8")
+    (bag_dir / "manifest-sha256.txt").write_text("dummy-sha256\n", encoding="utf-8")
     (bag_dir / "manifest-sha512.txt").write_text("dummy-sha512\n", encoding="utf-8")
     return bag_dir
 
@@ -76,7 +76,7 @@ def test_is_bag_with_invalid_bag(tmp_path):
     (invalid_bag_dir / "bagit.txt").write_text("Bag-Software: test\n", encoding="utf-8")
     assert is_bag(invalid_bag_dir) is False
 
-    (invalid_bag_dir / "manifest-md5.txt").write_text("dummy-md5\n", encoding="utf-8")
+    (invalid_bag_dir / "manifest-sha256.txt").write_text("dummy-sha256\n", encoding="utf-8")
     assert is_bag(invalid_bag_dir) is False
 
     (invalid_bag_dir / "manifest-sha512.txt").write_text(

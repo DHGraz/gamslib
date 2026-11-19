@@ -31,24 +31,24 @@ def create_baginfo(
 
 
 def create_manifest_files(bag_dir: Path, content_files: list[dict]):
-    """Create manifest-md5.txt and manifest-sha512.txt files in the specified bag directory.
+    """Create manifest-sha256.txt and manifest-sha512.txt files in the specified bag directory.
     
     This is a helper function for creating test sips.
     """
-    manifest_md5_path = bag_dir / "manifest-md5.txt"
+    manifest_sha256_path = bag_dir / "manifest-sha256.txt"
     manifest_sha512_path = bag_dir / "manifest-sha512.txt"
 
-    with manifest_md5_path.open("w") as md5_file, manifest_sha512_path.open(
+    with manifest_sha256_path.open("w") as sha256_file, manifest_sha512_path.open(
         "w"
     ) as sha512_file:
         for content_file in content_files:
             file_path = bag_dir / content_file["bagpath"]
-            md5_hash = hashlib.md5(file_path.read_bytes()).hexdigest()
+            sha256_hash = hashlib.sha256(file_path.read_bytes()).hexdigest()
             sha512_hash = hashlib.sha512(file_path.read_bytes()).hexdigest()
-            md5_file.write(f"{md5_hash}  {content_file['bagpath']}\n")
+            sha256_file.write(f"{sha256_hash}  {content_file['bagpath']}\n")
             sha512_file.write(f"{sha512_hash}  {content_file['bagpath']}\n")
         sip_json_path = bag_dir / "data" / "meta" / "sip.json"
-        md5_file.write(f"{hashlib.md5(sip_json_path.read_bytes()).hexdigest()}  data/meta/sip.json\n")
+        sha256_file.write(f"{hashlib.sha256(sip_json_path.read_bytes()).hexdigest()}  data/meta/sip.json\n")
         sha512_file.write(f"{hashlib.sha512(sip_json_path.read_bytes()).hexdigest()}  data/meta/sip.json\n")
 
 @pytest.fixture(name="valid_sip_dir")
@@ -102,7 +102,7 @@ def valid_sip_fixture(tmp_path):
                 "creator": "Test Creator",
                 "size": dc_file.stat().st_size,
                 "checksums": [
-                    f"md5 {hashlib.md5(dc_file.read_bytes()).hexdigest()}",
+                    f"sha256 {hashlib.sha256(dc_file.read_bytes()).hexdigest()}",
                     f"sha512 {hashlib.sha512(dc_file.read_bytes()).hexdigest()}",
                 ],
                 "archivalPolicy": "FORCE_ARCHIVE",
@@ -115,7 +115,7 @@ def valid_sip_fixture(tmp_path):
                 "creator": "Test Creator",
                 "size": sample_content_file_1.stat().st_size,
                 "checksums": [
-                    f"md5 {hashlib.md5(sample_content_file_1.read_bytes()).hexdigest()}",
+                    f"sha256 {hashlib.sha256(sample_content_file_1.read_bytes()).hexdigest()}",
                     f"sha512 {hashlib.sha512(sample_content_file_1.read_bytes()).hexdigest()}",
                 ],
                 "archivalPolicy": "FORCE_ARCHIVE",
@@ -128,7 +128,7 @@ def valid_sip_fixture(tmp_path):
                 "creator": "Test Creator",
                 "size": sample_content_file_2.stat().st_size,
                 "checksums": [
-                    f"md5 {hashlib.md5(sample_content_file_2.read_bytes()).hexdigest()}",
+                    f"sha256 {hashlib.sha256(sample_content_file_2.read_bytes()).hexdigest()}",
                     f"sha512 {hashlib.sha512(sample_content_file_2.read_bytes()).hexdigest()}",
                 ],
                 "archivalPolicy": "DEFAULT",
@@ -141,7 +141,7 @@ def valid_sip_fixture(tmp_path):
                 "creator": "Test Creator",
                 "size": sample_content_file_3.stat().st_size,
                 "checksums": [
-                    f"md5 {hashlib.md5(sample_content_file_3.read_bytes()).hexdigest()}",
+                    f"sha256 {hashlib.sha256(sample_content_file_3.read_bytes()).hexdigest()}",
                     f"sha512 {hashlib.sha512(sample_content_file_3.read_bytes()).hexdigest()}",
                 ],
                 "archivalPolicy": "FORCE_EXCLUDE",

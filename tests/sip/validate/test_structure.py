@@ -55,11 +55,11 @@ def test_validate_structure_missing_bagit_txt(valid_bag_dir):
         validate_structure(valid_bag_dir)
 
 
-def test_validate_structure_missing_manifest_md5(valid_bag_dir):
-    """Test validating the structure of a Bagit directory with a missing manifest-md5.txt file."""
-    (valid_bag_dir / "manifest-md5.txt").unlink()
+def test_validate_structure_missing_manifest_sha256(valid_bag_dir):
+    """Test validating the structure of a Bagit directory with a missing manifest-sha256.txt file."""
+    (valid_bag_dir / "manifest-sha256.txt").unlink()
     with pytest.raises(
-        BagValidationError, match="Bag file 'manifest-md5.txt' does not exist"
+        BagValidationError, match=r"Bag file 'manifest-sha256.txt' does not exist"
     ):
         validate_structure(valid_bag_dir)
 
@@ -68,7 +68,7 @@ def test_validate_structure_missing_manifest_sha512(valid_bag_dir):
     "Check if missing manifest-sha512.txt file is detected."
     (valid_bag_dir / "manifest-sha512.txt").unlink()
     with pytest.raises(
-        BagValidationError, match="Bag file 'manifest-sha512.txt' does not exist"
+        BagValidationError, match=r"Bag file 'manifest-sha512.txt' does not exist"
     ):
         validate_structure(valid_bag_dir)
 
