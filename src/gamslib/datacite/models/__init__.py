@@ -42,7 +42,7 @@ from gamslib.datacite.models.record import (
     Access,
     AccessEmbargo,
     DataCite,
-    File,
+    FileEntry,
     Files,
     Metadata,
 )
@@ -70,7 +70,7 @@ __all__ = [
     "DataCite",
     "Date",
     "Description",
-    "File",
+    "FileEntry",
     "Files",
     "Funder",
     "Funding",

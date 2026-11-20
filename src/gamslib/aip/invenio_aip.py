@@ -10,7 +10,9 @@ https://zenodo.org/records/2657354/files/Research%20Data%20Repository%20Interope
 """
 
 import contextlib
+import datetime
 import hashlib
+import io
 import json
 import logging
 import zipfile
@@ -18,11 +20,10 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import ClassVar
 
-import datetime
+from PIL import Image
 
 from gamslib import sip
 from gamslib.datacite.models import DataCite
-from gamslib.datacite.models.record import Files
 
 logger = logging.getLogger(__name__)
 
@@ -226,9 +227,30 @@ class InvenioAIP:
             with file_path.open("rb") as f:
                 return f.read()
 
+    def _insert_image_sizes(self):
+        """Insert image size metadata for all image files in the AIP.
+
+        This method reads all content files in the AIP, and if a file is an image,
+        it will add the width and height metadata to the corresponding DataCite file entry.
+        """
+        if not self.datacite:
+            raise ValueError(
+                "DataCite metadata is not set. Run InvenioAPI_from_sip() first."
+            )
+        for file_entry_key, file_entry in self.datacite.files.entries.items():
+            if "image" in file_entry.mimetype:
+                img_data = self.get_content(file_entry.key)
+                try:
+                    img = Image.open(io.BytesIO(img_data))
+                    file_entry.metadata["width"] = img.width
+                    file_entry.metadata["height"] = img.height
+                except Exception:
+                    pass  # if we cannot open the image, we just skip the image metadata and continue
+
     def set_datacite(self, datacite: DataCite):
         """Set the DataCite metadata for the AIP."""
         self.datacite = datacite
+        self._insert_image_sizes()
         datacite_json = json.dumps(datacite.as_dict(), indent=4)
         self.add_metadata("datacite.json", datacite_json.encode("utf-8"))
         datacite_xml = datacite.as_xml_bytes()
@@ -291,20 +313,26 @@ class InvenioAIP:
                 "DataCite metadata is not set. Run InvenioAPI_from_sip() first."
             )
         file_inventory = {}
-        for dc_file in self.datacite.files.entries.values():
-            file_inventory[dc_file["bucket_id"]] = {
-                "key": dc_file["key"],
-                "title": dc_file["metadata"].get("title", ""),
-                "description": dc_file["metadata"].get("description", ""),
-                "creator": dc_file["metadata"].get("creator", ""),
-                "rights": dc_file["metadata"].get("rights", ""),
-                "languages": [lang.strip() for lang in dc_file["metadata"].get("languages", "").split(";") if lang.strip()],
+        for file_entry_key, file_entry in self.datacite.files.entries.items():
+            # add image size metadata if the file is an image
+            file_inventory[file_entry_key] = {
+                "bucket_id": file_entry.bucket_id,
+                "title": file_entry.metadata.get("title", ""),
+                "description": file_entry.metadata.get("description", ""),
+                "creator": file_entry.metadata.get("creator", ""),
+                "rights": file_entry.metadata.get("rights", ""),
+                "languages": [lang.strip() for lang in file_entry.metadata.get("languages", "").split(";") if lang.strip()],
 
-                "size": dc_file.get("size"),
-                "checksum": dc_file["checksum"],
-                "mimetype": dc_file["mimetype"],
-                "puid": dc_file["metadata"].get("puid", ""),
+                "size": file_entry.size,
+                "checksum": file_entry.checksum,
+                "mimetype": file_entry.mimetype,
+                "puid": file_entry.metadata.get("puid", ""),
             }
+            if "width" in file_entry.metadata and "height" in file_entry.metadata:
+                file_inventory[file_entry_key].update({ 
+                    "width": file_entry.metadata.get("width", ""),
+                    "height": file_entry.metadata.get("height", ""),
+                })
         self.add_metadata("file-inventory.json", json.dumps(file_inventory, indent=4).encode("utf-8"))
 
     def _write_bagit_txt(self):

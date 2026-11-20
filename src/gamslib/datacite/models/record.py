@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import datetime
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from lxml import etree as ET
 
@@ -531,57 +532,57 @@ class Access(AbstractDataCiteElement):
 
 
 @dataclass
-class File(AbstractDataCiteElement):
+class FileEntry(AbstractDataCiteElement):
     """A class representing a single file in a DataCite record.
-
-    This class is more of a helper class to parse a SIP file entry that part 
-    of the DataCit model. So the Files class does not contain a list of File objects, 
-    but rather a dictionary of file entries. 
-
-    The reasons for this are:
-    
-    1. The DataCite schema does not have a specific representation for files.
-    2. The Invenio RDM format does neither contain data about single files, but we use the file data
-        to decide how the Invenio Datacite values should be set.
 
     Args:
         bucket_id (str): The bucket identifier.
+        checksum (str): The checksum of the file in the 
+            form <algorithm>:<value>. Currently e use sha256
+        key (str): The filepath of the file.
         mimetype (str): The mimetype of the file.
         size (int): The size in bytes of the file.
-        key (str): The filepath of the file.
-        checksum (str): The checksum of the file in the form <algorithm>:<value>.
-        metadata (dict[str, str]): A dictionary of metadata for the file. Optional.
+        metadata (dict[str, str]): A dictionary of additional metadata for 
+            the file.  We will use this to store 
+            puid, title, description, creator, rights and languages. Might also
+            be used to store things like width and height.
     """
 
     bucket_id: str  # (1) 	The bucket identifier.
+    checksum: str  # (1) 	The checksum of the file in the form <algorithm>:<value>.
+    key: str  # (1) 	The filepath of the file.
     mimetype: str  # (1) 	The mimetype of the file.
     size: int  # (1) 	The size in bytes of the file.
-    key: str  # (1) 	The filepath of the file.
-    checksum: str  # (1) 	The checksum of the file in the form <algorithm>:<value>.
+    metadata: dict[str, str]  # (1) 	A dictionary of metadata for the file. Optional.
 
-    # metadata is only described as dict without any restrictions. We will use this
-    # to store the title, description, creator, rights and languages.
-    metadata: dict[str, str] = field(default_factory=dict)
+    # these are in the Invenio schema, but I'm rather sure they a invenio
+    # specific and do not make sense in general. I leave them here for
+    # documentation purposes, but they are not used in the code.
+    # created: str  # (1)
+    #file_id: str  # (1) 	The file identifier.
+    #links: dict  # (1) 	The link to the file. ????
+    #status: str  # (1) 	The status of the file. (completed|pending) 
+    #storage_class: str  # (1) 	The storage class of the file. (STANDARD|STANDARD_IA|GLACIER|DEEP_ARCHIVE)
+    #updated: str  # (1) 	The last updated date of the file.
+    #version_id: str  # (1) 	The version identifier of the file.
+    
+    
 
     @classmethod
     def _get_preferred_checksum(cls, checksums: list[str] | None) -> str | None:
-        """Return the md5 checksum of the file in the form <algorithm>:<value>.
+        """Return the preferred checksum (currently sha256) in the form <algorithm>:<value>.
 
-        If no md5 checksum is found, return the first checksum in the list.
+        If no sha256 checksum is found, return the first checksum in the list of checksums 
+        contained in the original sip.json.
         """
-        if checksums is None:
-            return None
-        checksum = None
-        for checksum_entry in checksums:
-            algorithm, value = checksum_entry.split(None, 1)
-            if algorithm == "md5":  # prefered
-                checksum = f"{algorithm}:{value}"
-                break
-        if checksum is None and checksums:
-            # If no md5 checksum was found, take the first one
-            algorithm, value = checksums[0].split(None, 1)
-            checksum = f"{algorithm}:{value}"
-        return checksum
+        preferred_order = ["sha256", "sha512", "md5", "sha1"]
+        checksum_dict = {}
+        for key, value in (checksum.split(None, 1) for checksum in checksums or []):
+            checksum_dict[key] = value
+        for algorithm in preferred_order:
+            if algorithm in checksum_dict:
+                return f"{algorithm}:{checksum_dict[algorithm]}"
+        return None
 
     def as_invenio_dict(self) -> dict:
         """Get a dictionary representation of the File object in Invenio RDM format.
@@ -591,13 +592,15 @@ class File(AbstractDataCiteElement):
         """
         data = {
             "bucket_id": self.bucket_id,
+            "checksum": self.checksum,
             "mimetype": self.mimetype,
             "size": self.size,
             "key": self.key,
-            "checksum": self.checksum,
             "metadata": self.metadata,
+
         }
         return data
+
 
     def as_dict(self) -> dict:
         """Not implemented for File.
@@ -639,6 +642,7 @@ class File(AbstractDataCiteElement):
             "rights": sip_data.get("rights", ""),
             "languages": ";".join(sip_data.get("lang", [])),
             "puid": sip_data.get("puid"),
+            # TODO: what about images sizes?
         }
         data = cls(
             bucket_id=sip_data["dsid"],
@@ -649,8 +653,6 @@ class File(AbstractDataCiteElement):
             metadata=metadata,
         )
         return data
-
-
 @dataclass
 class Files(AbstractDataCiteElement):
     """A class representing files in a DataCite record.
@@ -666,6 +668,18 @@ class Files(AbstractDataCiteElement):
     entries: dict[str, dict] = field(default_factory=dict)
     default_preview_id: str | None = None
 
+    # entries is a little tricky: It is an optional element
+    # of the Invenio format, but it is not part of the DataCite schema. 
+    # It is important for non-zipped buckets, but as
+    # we use zipped bags, this field might be problematic when
+    # ingesting, so we do not include it currently in the as_invenio_dict() 
+    # method. 
+    # Nevertheless, we will keep it for now, as it is a nice place
+    # to keep metadata about the files, and it might become useful
+    # for future invenio versions.
+    #entries: list[FileEntry] = field(default_factory=list)
+    entries: dict[str, FileEntry] = field(default_factory=dict)
+
     @property
     def enabled(self) -> bool:
         "True if there are any files in the Files object."
@@ -673,7 +687,8 @@ class Files(AbstractDataCiteElement):
 
     @property
     def default_preview(self) -> str | None:
-        "The bucket_id of the default preview file, or None if there is no default preview."
+        "Return the key of the preferred preview file, if any. Otherwise return None."
+        #file_keys = [Path(entry.key).name for entry in self.entries]
         if (
             self.default_preview_id is not None
             and self.default_preview_id in self.entries
@@ -743,8 +758,9 @@ class Files(AbstractDataCiteElement):
         files = cls(default_preview_id=main_resource_id)
 
         for content_file in content_files:
-            file_obj = File.from_sip_entry(content_file)
-            files.entries[file_obj.bucket_id] = file_obj.as_invenio_dict()
+            file_obj = FileEntry.from_sip_entry(content_file)
+            files.entries[file_obj.key] = file_obj
+            #files.entries[file_obj.bucket_id] = file_obj.as_invenio_dict()
         return files
 
 
@@ -891,4 +907,4 @@ class DataCite(AbstractDataCiteElement):
         return self.as_xml_bytes().decode("utf-8")
 
 
-__all__ = ["Access", "AccessEmbargo", "DataCite", "File", "Files", "Metadata"]
+__all__ = ["Access", "AccessEmbargo", "DataCite", "FileEntry", "Files", "Metadata"]

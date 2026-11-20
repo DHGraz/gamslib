@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from PIL import Image
 from gamslib.aip.invenio_aip import InvenioAIP
 from gamslib.aip.aip_validator import (
     AIPValidator,
@@ -369,3 +370,88 @@ def test_bagit_profile_cache_uses_url_key_for_remote_profiles(monkeypatch, tmp_p
     assert first == {"id": "https://example.com/profile.json"}
     assert second == first
     assert calls == ["https://example.com/profile.json"]
+
+
+def _make_img(sip_root: Path, bag_path:str, width:int, height:int):
+    """Create a image file in img_path with the specified width and height.
+    
+   Helper function to create a simple image file for testing.
+    Return a dict as expected in a SIP.
+    """
+    img_path = sip_root / bag_path
+    img_path.parent.mkdir(parents=True, exist_ok=True)
+    if img_path.suffix == '.jpg':
+        mimetype = 'image/jpeg'
+    elif img_path.suffix == '.png':
+        mimetype = 'image/png'
+    elif img_path.suffix in {'.tif', '.tiff'}:
+        mimetype = 'image/tiff'
+    else:
+        raise ValueError(f"Unsupported image format: {img_path.suffix}")
+    img = Image.new("RGB", (width, height), "blue")
+    
+    img = Image.new("RGB", (width, height), "red")
+    img.save(img_path)
+
+
+    return {
+        "dsid": img_path.name,
+        "bagpath": bag_path,
+        "mimetype": mimetype,
+        "size": img_path.stat().st_size,
+        "checksums": ["sha256 " + "0" * 64],  # placeholder checksum
+        "puid": "fmt/11",
+        "lang": [],
+    }
+
+def test_datacite_contains_image_size_and_exports_to_file_inventory(tmp_path):
+    """Check if image sizes are set.
+
+    They should be contained in the files.entries for images.
+    We also test, if these sizes are exported to the file-inventory.json when calling 
+    write_file_inventory().
+    """
+    aip = InvenioAIP("hdl:12345", "1.1", tmp_path / "bundle", package_format="dir")
+    sip_json = {
+        "title": "Sample title",
+        "description": "A sample description",
+        "creator": "Doe, Jane; Smith, John",
+        "rights": "CC BY; Apache 2.0",
+        "lang": ["en", "de"],
+        "mainResource": "image-1",
+        "contentFiles": []
+    }
+    img1_data = _make_img(tmp_path, "data/content/image-1.jpg", 800, 600)
+    img2_data = _make_img(tmp_path, "data/content/image-2.png", 1024, 768)
+    img3_data = _make_img(tmp_path, "data/content/image-3.tif", 640, 480)
+    sip_json["contentFiles"].append(img1_data)
+    sip_json["contentFiles"].append(img2_data)
+    sip_json["contentFiles"].append(img3_data)
+
+    aip.datacite = DataCite.from_sip("hdl:12345", sip_json)
+
+    # images metadata should now contain the image sizes
+    aip.datacite.files.entries[img1_data["bagpath"]].metadata["width"] = 800
+    aip.datacite.files.entries[img1_data["bagpath"]].metadata["height"] = 600
+    aip.datacite.files.entries[img2_data["bagpath"]].metadata["width"] = 1024
+    aip.datacite.files.entries[img2_data["bagpath"]].metadata["height"] = 768
+    aip.datacite.files.entries[img3_data["bagpath"]].metadata["width"] = 640
+    aip.datacite.files.entries[img3_data["bagpath"]].metadata["height"] = 480
+
+    aip.write_file_inventory()
+
+    inventory_path = aip.package_path / "metadata" / "file-inventory.json"
+    assert inventory_path.is_file()
+    inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
+
+    invenio_img1_entry = inventory[img1_data["bagpath"]]
+    assert invenio_img1_entry["width"] == 800
+    assert invenio_img1_entry["height"] == 600
+
+    invenio_img2_entry = inventory[img2_data["bagpath"]]
+    assert invenio_img2_entry["width"] == 1024
+    assert invenio_img2_entry["height"] == 768
+
+    invenio_img3_entry = inventory[img3_data["bagpath"]]
+    assert invenio_img3_entry["width"] == 640
+    assert invenio_img3_entry["height"] == 480

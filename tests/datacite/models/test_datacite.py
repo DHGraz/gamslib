@@ -12,7 +12,7 @@ from gamslib.datacite.models import (
     Access,
     AccessEmbargo,
     DataCite,
-    File,
+    FileEntry,
     Files,
     Metadata,
     NameIdentifier,
@@ -25,7 +25,7 @@ def fixture_datacite_record(full_metadata):
     embargo = AccessEmbargo(active=True, until="2025-12-31", reason="review")
     access = Access(record="restricted", files="public", embargo=embargo)
 
-    file1 = File(
+    file1 = FileEntry(
         bucket_id="file1.xml",
         key="data/content/file1.xml",
         mimetype="text/xml",
@@ -33,7 +33,7 @@ def fixture_datacite_record(full_metadata):
         checksum="md5:1234567890abcdef1234567890abcdef",
         metadata={"title": "File 1", "description": "Description of file 1"},
     )
-    file2 = File(
+    file2 = FileEntry(
         bucket_id="file2.xml",
         key="data/content/file2.xml",
         mimetype="text/xml",

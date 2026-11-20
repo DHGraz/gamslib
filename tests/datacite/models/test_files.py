@@ -34,21 +34,26 @@ def make_content_files_func():
 def test_files_from_sip(make_contentfiles):
     "A test to ensure that the Files.from_sip() method correctly maps content files."
     content_files = make_contentfiles(3)
-    files = Files.from_sip(content_files, main_resource_id=content_files[0]["dsid"])
-    assert isinstance(files, Files)
-    assert files.default_preview == content_files[0]["dsid"]
-    assert len(files.entries) == len(content_files)
-    assert files.enabled
+    files_obj = Files.from_sip(content_files, main_resource_id=content_files[0]["bagpath"])
+    assert isinstance(files_obj, Files)
+    bagpath = content_files[0]["bagpath"]
 
-    file_entry = files.entries["file_0.xml"]
-    assert file_entry["bucket_id"] == "file_0.xml"
-    assert file_entry["mimetype"] == "text/turtle"
-    assert file_entry["key"] == "data/content/file_0.xml"
-    assert file_entry["metadata"]["title"] == "The title 0"
-    assert file_entry["metadata"]["description"] == "The description 0"
-    assert file_entry["metadata"]["creator"] == "Creator 0"
-    assert file_entry["metadata"]["rights"] == "Rights 0"
-    assert file_entry["metadata"]["languages"] == "en;de"
+    default_preview = files_obj.default_preview
+    assert default_preview == bagpath
+    #assert files.default_preview == content_files[0]["dsid"]
+    #assert files.default_preview == content_files[0]["bagpath"]
+    assert len(files_obj.entries) == len(content_files)
+    assert files_obj.enabled
+
+    file_entry = files_obj.entries[bagpath]
+    assert file_entry.bucket_id == "file_0.xml"
+    assert file_entry.mimetype == "text/turtle"
+    assert file_entry.key == "data/content/file_0.xml"
+    assert file_entry.metadata["title"] == "The title 0"
+    assert file_entry.metadata["description"] == "The description 0"
+    assert file_entry.metadata["creator"] == "Creator 0"
+    assert file_entry.metadata["rights"] == "Rights 0"
+    assert file_entry.metadata["languages"] == "en;de"
 
 
 def test_enabled_property(make_contentfiles):
@@ -63,35 +68,49 @@ def test_enabled_property(make_contentfiles):
 
 def test_default_preview_property(make_contentfiles):
     "Check if the default_preview property works as expected."
-    # no files but default_preview set should be None
+    # no fileEntries in files but default_preview set should be None
     files = Files.from_sip({}, "foo")
+    # make sure the files object is initialized correctly
+    assert files.default_preview_id == "foo"
+    assert not files.entries
+    # do the real test
     assert files.default_preview is None
 
-    # We have files and a default preview
+    # We have entries, but files has no default_preview_id set
     content_files = make_contentfiles(2)
-    files_no_preview = Files.from_sip(content_files)
-    assert files_no_preview.default_preview is None
+    files = Files.from_sip(content_files)
+    # make sure the files object is initialized correctly
+    assert files.default_preview_id is None
+    assert files.entries
+    # do the real test
+    assert files.default_preview is None
 
     # No explicit default preview, should be None
-    files = Files.from_sip(content_files, main_resource_id=content_files[1]["dsid"])
-    assert files.default_preview == content_files[1]["dsid"]
+    content_files = make_contentfiles(2)
+    main_resource_id = content_files[1]["bagpath"]
+    files = Files.from_sip(content_files, main_resource_id=main_resource_id)
+    # make sure the files object is initialized correctly
+    assert files.default_preview_id == main_resource_id
+    assert files.entries
+    # do the real test
+    assert files.default_preview == main_resource_id
 
 
 def test_remove(make_contentfiles):
     "A test to ensure that the Files.remove() method correctly removes a file entry."
     content_files = make_contentfiles(3)
-    files = Files.from_sip(content_files, main_resource_id=content_files[0]["dsid"])
+    files = Files.from_sip(content_files, main_resource_id=content_files[0]["bagpath"])
     assert len(files.entries) == 3
 
     # # Now e remove the first file and check that it is removed
-    files.remove(content_files[0]["dsid"])
+    files.remove(content_files[0]["bagpath"])
     assert len(files.entries) == 2
     # if the default preview was the removed file, it should be None now
     assert files.default_preview is None
 
     # remove the other two files and make sure enabled is False
-    files.remove(content_files[1]["dsid"])
-    files.remove(content_files[2]["dsid"])
+    files.remove(content_files[1]["bagpath"])
+    files.remove(content_files[2]["bagpath"])
     assert len(files.entries) == 0
     assert not files.enabled
 
@@ -99,10 +118,10 @@ def test_remove(make_contentfiles):
 def test_files_as_invenio_dict(make_contentfiles):
     "A test to ensure that the Files.as_invenio_dict() method returns the correct dictionary representation."
     content_files = make_contentfiles(2)
-    files = Files.from_sip(content_files, main_resource_id=content_files[0]["dsid"])
+    files = Files.from_sip(content_files, main_resource_id=content_files[0]["bagpath"])
 
     bag_dict = files.as_invenio_dict()
     assert bag_dict["enabled"] is True
-    assert bag_dict["default_preview"] == content_files[0]["dsid"]
+    assert bag_dict["default_preview"] == content_files[0]["bagpath"]
     # The entries should not be included in the invenio dict representation
     assert "entries" not in bag_dict
