@@ -18,7 +18,6 @@ def test_objectdata_creation(objdata):
     assert objdata.objectType == "The objectType"
     assert objdata.mainResource == "TEI.xml"
     assert objdata.tags == "tag1; tag2"
-    assert objdata.archivalPolicy == "DEFAULT"
 
 
 @pytest.mark.parametrize(
@@ -88,7 +87,6 @@ def test_objectdata_merge(objdata, fieldname, old_value, new_value, expected_val
         ("rights", ""),
         ("source", ""),
         ("objectType", ""),
-        ("archivalPolicy", "INVALID_POLICY"),
     ],
 )
 def test_objectdata_validate(objdata, fieldname, value):

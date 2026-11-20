@@ -90,11 +90,6 @@
         "$schema": {
             "type": "string",
             "description": "The schema version of the SIP."
-        },
-        "disableArchiving": {
-            "type": "boolean",
-            "description": "If set to 'true', object will not be archived at all."
-
         }
     },
     

@@ -130,7 +130,6 @@ def test_datastream_csv_with_missing_column(tmp_path):
     dsdata = {name: f"name: {name}_value" for name in DSData.fieldnames()}
     # archivalPolicy only allows defined values
     objdata = {name: f"name: {name}_value" for name in ObjectData.fieldnames() if name != "archivalPolicy"}
-    objdata["archivalPolicy"] = "DEFAULT"
     # remove one column from the dcsv file
     del dsdata["mimetype"]
     obj_ds_file = tmp_path / "object.csv"

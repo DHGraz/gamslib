@@ -131,7 +131,6 @@ def test_create_csv(datadir, test_config):
         assert first_object["publisher"] == "GAMS"
         assert first_object["rights"] == "Rights from DC.xml"
         assert first_object["funder"] == "The funder"
-        assert first_object["archivalPolicy"] == "DEFAULT"
 
     # check contents of the newly created datastreams.csv file
     ds_csv = object_dir / "datastreams.csv"
