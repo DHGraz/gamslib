@@ -42,7 +42,7 @@ class ArchivalPolicyResolver:
 
 
 def sip_to_invenio_aip(
-    pid: str, version: str, sip_path: Path, aip_path: Path, aip_format: str = "zip"
+    pid: str, version: str, sip_path: Path, aip_path: Path, aip_format: str = "zip", fast_mode: bool = False
 ) -> InvenioAIP:
     """Convert a SIP to an InvenioAIP.
 
@@ -65,7 +65,8 @@ def sip_to_invenio_aip(
     Returns:
         AIP: An InvenioAIP object representing the converted SIP.
     """
-    validation_mode = "fast"
+    # we also have fast, which does not validate and relies on the SIP format detection.
+    validation_mode = "default"  if not fast_mode else "fast"
 
 
     try:
@@ -103,6 +104,9 @@ def sip_to_invenio_aip(
         aip.set_datacite(datacite)
         aip.write_file_inventory()
         aip.write_bagit_files()
+        if aip_format == "dir":
+            # MacOS adds .DS_Store files to directories, which should not be included in the AIP. We will remove them.
+            sipcommons.remove_non_bagit_files(aip_path)
         try:
             validator = AIPValidatorFactory.create(validation_mode)
             validator.validate(aip)

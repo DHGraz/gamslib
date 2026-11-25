@@ -22,7 +22,7 @@ from typing import ClassVar
 
 from PIL import Image
 
-from gamslib import sip
+from gamslib import formatdetect, sip
 from gamslib.datacite.models import DataCite
 
 logger = logging.getLogger(__name__)
@@ -237,9 +237,9 @@ class InvenioAIP:
             raise ValueError(
                 "DataCite metadata is not set. Run InvenioAPI_from_sip() first."
             )
-        for file_entry_key, file_entry in self.datacite.files.entries.items():
+        for aip_path, file_entry in self.datacite.files.entries.items():
             if "image" in file_entry.mimetype:
-                img_data = self.get_content(file_entry.key)
+                img_data = self.get_content(self.package_path / aip_path)
                 try:
                     img = Image.open(io.BytesIO(img_data))
                     file_entry.metadata["width"] = img.width
@@ -333,6 +333,11 @@ class InvenioAIP:
                     "width": file_entry.metadata.get("width", ""),
                     "height": file_entry.metadata.get("height", ""),
                 })
+            # content directly created in the CMS lacks the puid, so we will try to add it here.
+            if not file_inventory[file_entry_key].get("puid"):
+                file_info = formatdetect.detect_format(self.package_path / file_entry_key)
+                if file_info:
+                    file_inventory[file_entry_key]["puid"] = file_info.pronom_id
         self.add_metadata("file-inventory.json", json.dumps(file_inventory, indent=4).encode("utf-8"))
 
     def _write_bagit_txt(self):

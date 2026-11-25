@@ -22,6 +22,8 @@ import requests
 
 from gamslib.aip import allowed_formats
 from gamslib.aip.invenio_aip import PROFILE_URL, InvenioAIP
+from gamslib.formatdetect import detect_format
+from gamslib.validation import validate
 
 
 class BagitProfileCache:
@@ -187,32 +189,28 @@ class QuickFormatValidator(BaseValidator):
 
     def validate(self, package_root: Path, report: ValidationReport) -> None:
         """Validate the Format of the datastreams."""
-        for content_file_info in self._get_content_file_info(package_root, report):
-            bagpath = content_file_info.get("key") or content_file_info.get("bagpath")
-            if not self._is_allowed_format(content_file_info, bagpath):
+        for bagpath, content_file_info in self._get_content_file_info(package_root, report).items():
+            puid = content_file_info.get("puid")
+            mime_type = content_file_info.get("mimetype")
+            extension = Path(bagpath).suffix.lower()
+            if not allowed_formats.is_allowed_format(puid=puid, mime_type=mime_type, extension=extension):
                 report.add_issue(
                     self.name,
                     f"{bagpath} is not an allowed format for the GAMS repository.",
                 )
 
-    def _is_allowed_format(self, content_file_info: dict, bagpath: str | None = None) -> bool:
-        """Check if the content file format is allowed."""
-        puid = str(content_file_info.get("puid", "") or "").lower()
-        mime_type = str(content_file_info.get("mimetype") or content_file_info.get("mime_type") or "").lower()
-        extension = Path(str(bagpath or content_file_info.get("bagpath") or "")).suffix.lower()
-        for formatinfo in allowed_formats.ALLOWED_FORMATS:
-            if formatinfo.matches(puid=puid, mime_type=mime_type, extension=extension):
-                return True
-        return False
 
     def _get_content_file_info(
         self, package_root: Path, report: ValidationReport
-    ) -> list[dict]:
-        """Return a list of content file info dicts from the metadata/file-inventory.json file."""
+    ) -> dict[str, dict]:
+        """Return a dictionary of content file info dicts from the metadata/file-inventory.json file.
+        
+        Key for each entry is the bagpath of the content file. 
+        """
         file_inventory_data = self._load_file_inventory_json(package_root, report)
         if not file_inventory_data:
-            return []
-        return list(file_inventory_data.values())
+            return {}
+        return file_inventory_data
 
     def _load_file_inventory_json(
         self, package_root: Path, report: ValidationReport
@@ -250,27 +248,44 @@ class FullFormatValidator(QuickFormatValidator):
 
     def validate(self, package_root: Path, report: ValidationReport) -> None:
         """Validate that the AIP format is one of the supported formats."""
-        for content_file_info in self._get_content_file_info(package_root, report):
-            bagpath = content_file_info.get("key") or content_file_info.get("bagpath")
-            # Do a format detection and then check if the detected format is allowed.
-            # We also might want a final format validation here?
+        #file_inventory_data = self._load_file_inventory_json(package_root, report)
+        data_path = package_root / "data"
+        for content_file in data_path.rglob("*"):
+            if content_file.is_file():
+                bagpath = str(content_file.relative_to(package_root))
+                # detected format is a formatdetect.FormatInfo object
+                detected_format = detect_format(content_file)
+                if not allowed_formats.is_allowed_format(detected_format.pronom_id, detected_format.mimetype, 
+                                               content_file.suffix.lower()):
+                    report.add_issue(
+                       self.name,
+                       f"{bagpath} is not an allowed format for the GAMS repository.",
+                    )
+                validation_result = validate(content_file)
+                if not validation_result.is_valid:
+                    for subresult in validation_result.get_subresults():
+                        for error in subresult.errors:
+                            report.add_issue(
+                                self.name,
+                                f"{bagpath}: {error}",
+                            )
 
-        # TODO: Implement a full format check using the format detection library.
-        return
-        # for content_file in package_root.rglob("*"):
-        #     if content_file.is_file():
-        #         if content_file.suffix.lower() not in {
-        #             ".xml",
-        #             ".json",
-        #             ".jpg",
-        #             ".jpeg",
-        #             ".png",
-        #             ".txt",
-        #         }:
-        #             report.add_warning(
-        #                 self.name,
-        #                 f"Unrecognized file format: {content_file.name}",
-        #             )
+           
+
+
+        # for content_file_info in self._get_content_file_info(package_root, report):
+        #     bagpath = content_file_info.get("key") or content_file_info.get("bagpath")
+        #     formatinfo = detect_format(bagpath)
+        #     # # TODO: Currently, we rely on the quick format check to determine if the format is allowed.
+        #     # # Alternatively we could use the format detection library to check the 
+        #     # # actual content of the file.
+        #     # if not self._is_allowed_format(content_file_info, bagpath):
+        #     #     report.add_issue(
+        #     #         self.name,
+        #     #         f"{bagpath} is not an allowed format for the GAMS repository.",
+        #     #     )
+        #     # We also might want a final format validation here?
+
 
 
 class AIPValidator:
@@ -311,6 +326,7 @@ class AIPValidator:
         report = ValidationReport()
 
         with self._package_root(aip) as package_root:
+            data_path = package_root / "data"
             for validator in self.validators:
                 validator.validate(package_root, report)
 

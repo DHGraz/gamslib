@@ -8,6 +8,9 @@ import datetime
 
 from gamslib.sip.commons import count_bytes, count_files
 
+
+MINIMAL_JPEG_BYTES = b"\xff\xd8\xff\xe0" + b"\x00" * 100  # Minimal JPEG header + padding
+
 def create_baginfo(
     bag_dir: Path,
     bagging_date: str = "2024-06-01",
@@ -73,9 +76,7 @@ def valid_sip_fixture(tmp_path):
     sample_content_file_1 = content_dir / "sample.xml"
     sample_content_file_1.write_text("<root><item>Sample content</item></root>")
     sample_content_file_2 = content_dir / "img1.jpg"
-    sample_content_file_2.write_bytes(
-        b"\xff\xd8\xff\xe0" + b"\x00" * 100
-    )  # Minimal JPEG header + padding
+    sample_content_file_2.write_bytes(MINIMAL_JPEG_BYTES)  # Minimal JPEG header + padding
     sample_content_file_3 = content_dir / "foo.rdf"
     sample_content_file_3.write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n  <rdf:Description about="foo.rdf">\n    <title>Foo</title>\n  </rdf:Description>\n</rdf:RDF>'

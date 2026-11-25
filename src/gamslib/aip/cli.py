@@ -44,6 +44,11 @@ def _make_cli_arg_parser():
         default="1.0",
         help="The version of the AIP.",
     )
+    parser.add_argument(
+        "--fast",
+        action="store_true",
+        help="Use fast validation (no format validation, uses the format info from the SIP).",
+    )
     return parser
 
 def cli():
@@ -54,7 +59,8 @@ def cli():
     sip_path = Path(args.sip_path)
     aip_path = Path(args.aip_path)
     aip_path.parent.mkdir(parents=True, exist_ok=True)
-    sip_to_invenio_aip(args.pid, args.version, sip_path, aip_path, aip_format=args.aip_format)
+    sip_to_invenio_aip(args.pid, args.version, sip_path, aip_path, 
+                       aip_format=args.aip_format, fast_mode=args.fast)
 
 if __name__ == "__main__":
     cli()

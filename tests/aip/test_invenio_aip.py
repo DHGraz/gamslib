@@ -211,7 +211,7 @@ def test_write_file_inventory_writes_expected_inventory(tmp_path):
                 "bagpath": "data/content/report.txt",
                 "mimetype": "text/plain",
                 "size": 12,
-                "checksums": ["md5 1234567890abcdef"],
+                "checksums": ["sha256 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"],
                 "puid": "x-fmt/111",
                 "lang": ["en", "de"],
             },
@@ -220,7 +220,7 @@ def test_write_file_inventory_writes_expected_inventory(tmp_path):
                 "bagpath": "data/content/image.png",
                 "mimetype": "image/png",
                 "size": 25,
-                "checksums": ["md5 fedcba0987654321"],
+                "checksums": ["sha256 fedcba0987654321"],
                 "puid": "fmt/11",
                 "lang": ["en"],
             },
@@ -233,13 +233,12 @@ def test_write_file_inventory_writes_expected_inventory(tmp_path):
     inventory_path = aip.package_path / "metadata" / "file-inventory.json"
     assert inventory_path.is_file()
     inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
-
-    assert set(inventory) == {"doc-1", "image-2"}
-    assert inventory["doc-1"]["key"] == "data/content/report.txt"
-    assert inventory["doc-1"]["mimetype"] == "text/plain"
-    assert inventory["doc-1"]["puid"] == "x-fmt/111"
-    assert inventory["doc-1"]["languages"] == ["en", "de"]
-    assert inventory["image-2"]["checksum"].startswith("md5:")
+    assert set(inventory.keys()) == {"data/report.txt", "data/image.png"}
+    assert inventory["data/report.txt"]["bucket_id"] == "doc-1"
+    assert inventory["data/report.txt"]["mimetype"] == "text/plain"
+    assert inventory["data/report.txt"]["puid"] == "x-fmt/111"
+    assert inventory["data/report.txt"]["languages"] == ["en", "de"]
+    assert inventory["data/image.png"]["checksum"].startswith("sha256:")
 
 
 def test_quick_format_validator_accepts_allowed_formats(tmp_path):
@@ -305,10 +304,10 @@ def test_quick_format_validator_accepts_allowed_format_by_extension(tmp_path):
     (metadata_dir / "file-inventory.json").write_text(
         json.dumps(
             {
-                "f1": {
+                "data/content/report.csv": {
                     "key": "data/content/report.csv",
-                    "puid": "unknown",
-                    "mimetype": "application/octet-stream",
+                    "puid": "x-fmt/18",
+                    "mimetype": "text/csv"
                 }
             }
         ),
@@ -421,9 +420,9 @@ def test_datacite_contains_image_size_and_exports_to_file_inventory(tmp_path):
         "mainResource": "image-1",
         "contentFiles": []
     }
-    img1_data = _make_img(tmp_path, "data/content/image-1.jpg", 800, 600)
-    img2_data = _make_img(tmp_path, "data/content/image-2.png", 1024, 768)
-    img3_data = _make_img(tmp_path, "data/content/image-3.tif", 640, 480)
+    img1_data = _make_img(tmp_path, "data/image-1.jpg", 800, 600)
+    img2_data = _make_img(tmp_path, "data/image-2.png", 1024, 768)
+    img3_data = _make_img(tmp_path, "data/image-3.tif", 640, 480)
     sip_json["contentFiles"].append(img1_data)
     sip_json["contentFiles"].append(img2_data)
     sip_json["contentFiles"].append(img3_data)

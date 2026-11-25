@@ -87,11 +87,11 @@ ALLOWED_FORMATS = [
     FormatInfo("x-fmt/264", "application/vnd.rar", "rar", "RAR Archive"),
     FormatInfo("x-fmt/265", "application/x-tar", "tar", "Tape Archive Format"),
     FormatInfo("x-fmt/266", "application/gzip", "gz, z", "GZIP Format"),
-    FormatInfo("x-fmt/267", "", "bz", "BZIP Compressed Archive"),
     FormatInfo("x-fmt/268", "application/x-bzip2", "bz2", "BZIP2 Compressed Archive"),
     FormatInfo("x-fmt/280", "application/xml", "xsd", "XML Schema Definition"),
     FormatInfo("x-fmt/281", "application/xml", "xsl", "Extensible Stylesheet Language"),
-    FormatInfo("x-fmt/315", "", "dtd", "Document Type Definition"),
+    FormatInfo("x-fmt/315", "application/xml-dtd", "dtd", "Document Type Definition"),
+    FormatInfo("x-fmt/315", "text/x-dtd", "dtd", "Document Type Definition"),
     # FormatInfo("fmt/7", "", "", "Tagged Image File Format"),
     # FormatInfo("fmt/8", "", "", "Tagged Image File Format"),
     # FormatInfo("fmt/9", "", "", "Tagged Image File Format"),
@@ -343,3 +343,11 @@ ALLOWED_FORMATS = [
     FormatInfo("fmt/2054", "", "jsonl", "JSON Lines Text Format"),
     FormatInfo("fmt/2065", "application/toml", "toml", "TOML"),
 ]
+
+def is_allowed_format(puid: str | None, mime_type: str | None, extension: str) -> bool:
+    """Check if the content file format is allowed."""
+                
+    for formatinfo in ALLOWED_FORMATS:
+        if formatinfo.matches(puid=puid, mime_type=mime_type, extension=extension):
+            return True
+    return False
