@@ -18,6 +18,7 @@ from pathlib import Path
 
 from lxml import etree as ET
 
+from gamslib import formatdetect
 from gamslib.datacite.models.common import (
     DATACITE_NS,
     DATACITE_SCHEMA_URL,
@@ -46,6 +47,7 @@ from gamslib.datacite.models.descriptive import (
     Rights,
     Subject,
 )
+from gamslib.formatdetect import formatdetector
 
 
 #pylint: disable=too-many-instance-attributes, too-many-public-methods
@@ -173,7 +175,7 @@ class Metadata(AbstractDataCiteElement):
             "creators": [creator.as_dict() for creator in self.creators],
             "resourceType": self.resource_type_id.as_dict(),
             "title": [title.as_dict() for title in self.titles],
-            "format": self.format,
+            "formats": [self.format],
             "version": self.version,
             "publicationYear": self.publication_date.split("-")[0],
             "descriptions": [description.as_dict() for description in self.descriptions]
@@ -188,13 +190,17 @@ class Metadata(AbstractDataCiteElement):
             ],
             "alternateIdentifier": [
                 {
-                    "alternateIdentifier": alt_id.identifier,
+                    "alternateIdentifier": "other" if alt_id.scheme is None else alt_id.identifier,
                     "alternateIdentifierType": alt_id.scheme,
                 }
                 for alt_id in self.alternative_identifiers
             ],
             "fundingReferences": [funding.as_dict() for funding in self.fundings],
             "dates": [date.as_dict() for date in self.dates],
+            "relatedIdentifiers": [],  # We do not have relatedIdentifiers in our metadata, but we will add the element to the JSON anyway, so that it is valid.
+            "geoLocations": [],  # We do not have geoLocations in our metadata, but we will add the element to the JSON anyway, so that it is valid.
+            "relatedItems": [],  # We do not have relatedItems in our metadata, but we will add the element to the JSON anyway, so that it is valid.
+            "sizes": [],  # We do not have sizes in our metadata, but we will add the element to the JSON anyway, so that it is valid.
         }
         return data
 
@@ -230,22 +236,19 @@ class Metadata(AbstractDataCiteElement):
         if self.publication_date:
             pub_date_el = ET.SubElement(el, f"{{{DATACITE_NS}}}publicationYear")
             pub_date_el.text = self.publication_date.split("-")[0]
-        if self.version:
-            version = ET.SubElement(el, f"{{{DATACITE_NS}}}version")
-            version.text = self.version
-        if self.format:
-            resource_format = ET.SubElement(el, f"{{{DATACITE_NS}}}format")
-            resource_format.text = self.format
-        if self.contributors:
-            contributors_el = ET.SubElement(el, f"{{{DATACITE_NS}}}contributors")
-            for contributor in self.contributors:
-                contributor.as_xml(contributors_el)
+        version = ET.SubElement(el, f"{{{DATACITE_NS}}}version")
+        version.text = self.version
+        formats_el = ET.SubElement(el, f"{{{DATACITE_NS}}}formats")
+        resource_format = ET.SubElement(formats_el, f"{{{DATACITE_NS}}}format")
+        resource_format.text = self.format
+        contributors_el = ET.SubElement(el, f"{{{DATACITE_NS}}}contributors")
+        for contributor in self.contributors:
+            contributor.as_xml(contributors_el)
         for description in self.descriptions:
             description.as_xml(el)
-        if self.dates:
-            dates_el = ET.SubElement(el, f"{{{DATACITE_NS}}}dates")
-            for date in self.dates:
-                date.as_xml(dates_el)
+        dates_el = ET.SubElement(el, f"{{{DATACITE_NS}}}dates")
+        for date in self.dates:
+            date.as_xml(dates_el)
         if self.languages:
             lang_el = ET.SubElement(el, f"{{{DATACITE_NS}}}language")
             lang_el.text = self.languages[0].as_bcp47()
@@ -253,18 +256,28 @@ class Metadata(AbstractDataCiteElement):
             rights_list_el = ET.SubElement(el, f"{{{DATACITE_NS}}}rightsList")
             for right in self.rights:
                 right.as_xml(rights_list_el)
-        if self.subjects:
-            subjects_el = ET.SubElement(el, f"{{{DATACITE_NS}}}subjects")
-            for subject in self.subjects:
-                subject.as_xml(subjects_el)
-        if self.fundings:
-            fundings_el = ET.SubElement(el, f"{{{DATACITE_NS}}}fundingReferences")
-            for funding in self.fundings:
-                funding.as_xml(fundings_el)
-        if self.alternative_identifiers:
-            alt_ids_el = ET.SubElement(el, f"{{{DATACITE_NS}}}alternateIdentifiers")
-            for alt_id in self.alternative_identifiers:
-                alt_id.as_xml(alt_ids_el, "alternateIdentifier")
+        subjects_el = ET.SubElement(el, f"{{{DATACITE_NS}}}subjects")
+        for subject in self.subjects:
+            subject.as_xml(subjects_el)
+        fundings_el = ET.SubElement(el, f"{{{DATACITE_NS}}}fundingReferences")
+        for funding in self.fundings:
+            funding.as_xml(fundings_el)
+        alt_ids_el = ET.SubElement(el, f"{{{DATACITE_NS}}}alternateIdentifiers")
+        for alt_id in self.alternative_identifiers:
+            alt_id.as_xml(alt_ids_el, "alternateIdentifier")
+            if not alt_id.scheme:
+                purl_el = ET.SubElement(el, f"{{{DATACITE_NS}}}purl")
+                purl_el.text = alt_id.identifier
+        # We do not have relatedItems in our metadata, but we will add the element to the XML anyway, so that it is valid.
+        ET.SubElement(el, f"{{{DATACITE_NS}}}relatedItems")
+        # We do not have geoLocations in our metadata, but we will add the element to the XML anyway, so that it is valid.
+        ET.SubElement(el, f"{{{DATACITE_NS}}}geoLocations")
+        # We do not have sizes in our metadata, but we will add the element to the XML anyway, so that it is valid.
+        ET.SubElement(el, f"{{{DATACITE_NS}}}sizes")
+        # We do not have relatedIdentifiers in our metadata, but we will add the element to the XML anyway, so that it is valid.
+        ET.SubElement(el, f"{{{DATACITE_NS}}}relatedIdentifiers")
+        publisher_el = ET.SubElement(el, f"{{{DATACITE_NS}}}publisher")
+        publisher_el.text = self.publisher
         return el
 
     def add_creators_from_sip_entry(self, all_creators: str):
@@ -381,6 +394,8 @@ class Metadata(AbstractDataCiteElement):
             identifier (str): The identifier.
             scheme (str): The scheme for the identifier.
         """
+        if not scheme:
+            scheme = "other"
         id_obj = Identifier(identifier=identifier, scheme=scheme)
         if id_obj not in self.alternative_identifiers:
             self.alternative_identifiers.append(id_obj)
@@ -597,7 +612,6 @@ class FileEntry(AbstractDataCiteElement):
             "size": self.size,
             "key": self.key,
             "metadata": self.metadata,
-
         }
         return data
 
@@ -642,13 +656,15 @@ class FileEntry(AbstractDataCiteElement):
             "rights": sip_data.get("rights", ""),
             "languages": ";".join(sip_data.get("lang", [])),
             "puid": sip_data.get("puid"),
-            # TODO: what about images sizes?
         }
+        key = sip_data["bagpath"]
+        if key.startswith("data/content/"):
+            key = key.replace("data/content/", "data/")
         data = cls(
             bucket_id=sip_data["dsid"],
             mimetype=sip_data["mimetype"],
             size=sip_data["size"],
-            key=sip_data["bagpath"],
+            key=key,
             checksum=cls._get_preferred_checksum(sip_data.get("checksums")),
             metadata=metadata,
         )
@@ -693,22 +709,22 @@ class Files(AbstractDataCiteElement):
             self.default_preview_id is not None
             and self.default_preview_id in self.entries
         ):
-            return self.default_preview_id
+            return self.default_preview_id.replace("data/content/", "data/")
         return None
 
-    def remove(self, dsid: str):
+    def remove(self, key: str):
         """Remove a content file from the Files object.
 
         Args:
-            dsid (str): The bucket_id of the file to remove.
+            key (str): The key (=path in bag) of the file to remove.
         Raises:
-            ValueError: If the file with the given dsid is not found in the Files object
+            ValueError: If the file with the given key is not found in the Files object
         """
-        if dsid in self.entries:
-            self.entries.pop(dsid)
+        if key in self.entries:
+            self.entries.pop(key)
         else:
             raise ValueError(
-                f"Content file with dsid '{dsid}' not found in Files object."
+                f"Content file with key '{key}' not found in Files object."
             )
 
     def as_invenio_dict(self) -> dict:

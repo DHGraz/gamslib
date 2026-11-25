@@ -427,15 +427,33 @@ class Identifier(AbstractDataCiteElement):
         """
         return {"identifier": self.identifier, "scheme": self.scheme}
 
-    def as_dict(self) -> dict:
+    def as_dict(self, tagname: str="identifier") -> dict:
         """Return a DataCite dictionary representation of the identifier.
+
+        Args:
+            tagname (str): The tag name to use for the identifier in the dictionary.
+               We need this as there are different kinds of identifiers, which use different 
+               names, even though they are all identifiers. For example, 
+               the "relatedIdentifier" uses "relatedIdentifier" as the key, while 
+               the "identifier" uses "identifier" as the key.
         Returns:
             dict: A dictionary representation of the identifier in DataCite format.
         """
-        return {self.scheme: self.identifier}
+        schema = "other" if self.scheme is None else self.scheme
+        # I found out lately, that the format of the various identifiers differ.
+        # The best sulution would be to have specific classes for identifier
+        # and alternateIdentifier (and possible even relatedIdentifier, if
+        # we ever need it), but for now we will just use the tagname to
+        # the output
+        if tagname == "identifier":
+            return {schema: self.identifier}
+        return {
+            f"{tagname}Type": schema,
+            tagname: self.identifier
+            }
 
     def as_xml(
-        self, parent: ET.Element | None = None, tagename="identifier"
+        self, parent: ET.Element | None = None, tagname="identifier"
     ) -> ET.Element:
         """Return an XML representation of the IdentifierScheme object.
         Args:
@@ -445,12 +463,15 @@ class Identifier(AbstractDataCiteElement):
             ET.Element: An XML element representing the IdentifierScheme object.
         """
         el = (
-            ET.Element(f"{{{DATACITE_NS}}}{tagename}", nsmap=NSMAP)
+            ET.Element(f"{{{DATACITE_NS}}}{tagname}", nsmap=NSMAP)
             if parent is None
-            else ET.SubElement(parent, f"{{{DATACITE_NS}}}{tagename}", nsmap=NSMAP)
+            else ET.SubElement(parent, f"{{{DATACITE_NS}}}{tagname}", nsmap=NSMAP)
         )
-        if self.scheme in ("hdl", "DOI"):
-            el.set("identifierType", self.scheme)
+        # unsure if this works for all occurences of identifier, but let's
+        # Its a litlle stupid that the use different attribute names for the same thing, but we will follow the datacite schema.
+        type_attribute_name = f"{tagname}Type"
+        type_attribute_value = "other" if self.scheme is None else self.scheme
+        el.set(type_attribute_name, type_attribute_value)
         el.text = self.identifier
         return el
 

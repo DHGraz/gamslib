@@ -263,7 +263,7 @@ def test_datacite_as_xml(datacite_record):
     alt_id_el = alt_ids_el.find(f"{{{DATACITE_NS}}}alternateIdentifier")
     assert alt_id_el is not None
     assert alt_id_el.text == "https://example.com/alt-id"
-    assert alt_id_el.attrib["identifierType"] == "DOI"
+    assert alt_id_el.attrib["alternateIdentifierType"] == "DOI"
 
     dates_el = xml_element.find(f"{{{DATACITE_NS}}}dates")
     assert dates_el is not None

@@ -83,6 +83,11 @@ def test_as_dict():
     expected_dict = {"hdl": "12345/abcde"}
     assert identifier.as_dict() == expected_dict
 
+def test_as_dict_for_alternate_identifier():
+    """Test the as_dict method for alternateIdentifier, which is different from the default identifier."""
+    identifier = Identifier(scheme="hdl", identifier="12345/abcde")
+    expected_dict = {"alternateIdentifierType": "hdl", "alternateIdentifier": "12345/abcde"}
+    assert identifier.as_dict('alternateIdentifier') == expected_dict
 
 def test_as_xml_with_scheme():
     """Test the as_xml method when scheme is provided."""
@@ -94,9 +99,17 @@ def test_as_xml_with_scheme():
 
 
 def test_as_xml_without_scheme():
-    """Test the as_xml method when scheme is None."""
+    """Test the as_xml method when scheme is None, which should result in 'other' as the identifier type."""
     identifier = Identifier(scheme=None, identifier="some-identifier")
     xml_element = identifier.as_xml()
     assert xml_element.tag == f"{{{DATACITE_NS}}}identifier"
-    assert "identifierType" not in xml_element.attrib
+    assert xml_element.attrib["identifierType"] == "other"
     assert xml_element.text == "some-identifier"
+
+def test_as_xml_with_scheme_and_custom_tag():
+    """Test the as_xml method whith a custom tag."""
+    identifier = Identifier(scheme="hdl", identifier="12345/abcde")
+    xml_element = identifier.as_xml(tagname='alternateIdentifier')
+    assert xml_element.tag == f"{{{DATACITE_NS}}}alternateIdentifier"
+    assert xml_element.attrib["alternateIdentifierType"] == "hdl"
+    assert xml_element.text == "12345/abcde"

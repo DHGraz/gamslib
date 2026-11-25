@@ -7,7 +7,7 @@ from gamslib.datacite.models import Files
 def make_content_files_func():
     """Create a list of content file dictionaries for testing purposes."""
 
-    def _make_content_files(num_files: int):
+    def _make_content_files(num_files: int) -> list[dict]:
         """Create a list of content file dictionaries for testing purposes."""
         content_files = []
         for i in range(num_files):
@@ -34,21 +34,19 @@ def make_content_files_func():
 def test_files_from_sip(make_contentfiles):
     "A test to ensure that the Files.from_sip() method correctly maps content files."
     content_files = make_contentfiles(3)
-    files_obj = Files.from_sip(content_files, main_resource_id=content_files[0]["bagpath"])
+    main_resource_id = content_files[0]["bagpath"].replace("data/content/", "data/")
+    files_obj = Files.from_sip(content_files, main_resource_id=main_resource_id)
     assert isinstance(files_obj, Files)
-    bagpath = content_files[0]["bagpath"]
+    #bagpath = content_files[0]["bagpath"]
 
-    default_preview = files_obj.default_preview
-    assert default_preview == bagpath
-    #assert files.default_preview == content_files[0]["dsid"]
-    #assert files.default_preview == content_files[0]["bagpath"]
+    assert files_obj.default_preview_id == main_resource_id
     assert len(files_obj.entries) == len(content_files)
     assert files_obj.enabled
 
-    file_entry = files_obj.entries[bagpath]
+    file_entry = files_obj.entries[main_resource_id]
     assert file_entry.bucket_id == "file_0.xml"
     assert file_entry.mimetype == "text/turtle"
-    assert file_entry.key == "data/content/file_0.xml"
+    assert file_entry.key == "data/file_0.xml"
     assert file_entry.metadata["title"] == "The title 0"
     assert file_entry.metadata["description"] == "The description 0"
     assert file_entry.metadata["creator"] == "Creator 0"
@@ -87,30 +85,31 @@ def test_default_preview_property(make_contentfiles):
 
     # No explicit default preview, should be None
     content_files = make_contentfiles(2)
-    main_resource_id = content_files[1]["bagpath"]
+    main_resource_id = content_files[1]["bagpath"].replace("data/content/", "data/")
     files = Files.from_sip(content_files, main_resource_id=main_resource_id)
     # make sure the files object is initialized correctly
-    assert files.default_preview_id == main_resource_id
     assert files.entries
-    # do the real test
     assert files.default_preview == main_resource_id
 
 
 def test_remove(make_contentfiles):
     "A test to ensure that the Files.remove() method correctly removes a file entry."
     content_files = make_contentfiles(3)
-    files = Files.from_sip(content_files, main_resource_id=content_files[0]["bagpath"])
+    main_resource_id = content_files[0]["bagpath"].replace("data/content/", "data/")
+    files = Files.from_sip(content_files, main_resource_id=main_resource_id)
     assert len(files.entries) == 3
 
     # # Now e remove the first file and check that it is removed
-    files.remove(content_files[0]["bagpath"])
+    files.remove(main_resource_id)
     assert len(files.entries) == 2
     # if the default preview was the removed file, it should be None now
     assert files.default_preview is None
 
     # remove the other two files and make sure enabled is False
-    files.remove(content_files[1]["bagpath"])
-    files.remove(content_files[2]["bagpath"])
+    file1_key = content_files[1]["bagpath"].replace("data/content/", "data/")
+    file2_key = content_files[2]["bagpath"].replace("data/content/", "data/")
+    files.remove(file1_key)
+    files.remove(file2_key)
     assert len(files.entries) == 0
     assert not files.enabled
 
@@ -118,10 +117,11 @@ def test_remove(make_contentfiles):
 def test_files_as_invenio_dict(make_contentfiles):
     "A test to ensure that the Files.as_invenio_dict() method returns the correct dictionary representation."
     content_files = make_contentfiles(2)
-    files = Files.from_sip(content_files, main_resource_id=content_files[0]["bagpath"])
+    main_resource_id = content_files[0]["bagpath"].replace("data/content/", "data/")
+    files = Files.from_sip(content_files, main_resource_id=main_resource_id)
 
     bag_dict = files.as_invenio_dict()
     assert bag_dict["enabled"] is True
-    assert bag_dict["default_preview"] == content_files[0]["bagpath"]
+    assert bag_dict["default_preview"] == content_files[0]["bagpath"].replace("data/content/", "data/")
     # The entries should not be included in the invenio dict representation
     assert "entries" not in bag_dict

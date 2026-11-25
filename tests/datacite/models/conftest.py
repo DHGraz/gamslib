@@ -118,5 +118,6 @@ def fixture_full_metadata(contributor):
     metadata.add_alternative_identifier(
         "https://example.com/alt-id", "DOI"
     )
+    metadata.add_alternative_identifier("foo.bar.123", None)
     metadata.add_date("2023-01-01", "Created", date_information="Some info")
     return metadata

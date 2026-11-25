@@ -178,7 +178,7 @@ def test_as_dict_with_full_metadata(full_metadata):
     assert dict_repr["resourceType"]["resourceTypeGeneral"] == "Dataset"
     assert dict_repr["title"][0] == {"title": "Example Title", "lang": "eng"}
     assert dict_repr["version"] == "1.0"
-    assert dict_repr["format"] == "application/pdf"
+    assert dict_repr["formats"][0] == "application/pdf"
     assert dict_repr["creators"][0]["name"] == "Doe, John"
     assert dict_repr["creators"][0]["nameType"] == "Personal"
     assert dict_repr["publicationYear"] == str(
@@ -283,7 +283,9 @@ def test_as_xml_with_full_metadata(full_metadata):  # noqa: PLR0915
     assert version_el is not None
     assert version_el.text == "1.0"
 
-    format_el = xml_element.find(f"{{{DATACITE_NS}}}format")
+    formats_el = xml_element.find(f"{{{DATACITE_NS}}}formats")
+    assert formats_el is not None
+    format_el = formats_el.find(f"{{{DATACITE_NS}}}format")
     assert format_el is not None
     assert format_el.text == "application/pdf"
 
@@ -334,10 +336,17 @@ def test_as_xml_with_full_metadata(full_metadata):  # noqa: PLR0915
 
     alt_ids_el = xml_element.find(f"{{{DATACITE_NS}}}alternateIdentifiers")
     assert alt_ids_el is not None
+    # get the first identifier which is a doi
     alt_id_el = alt_ids_el.find(f"{{{DATACITE_NS}}}alternateIdentifier")
     assert alt_id_el is not None
     assert alt_id_el.text == "https://example.com/alt-id"
-    assert alt_id_el.attrib["identifierType"] == "DOI"
+    assert alt_id_el.attrib["alternateIdentifierType"] == "DOI"
+
+    # get the second identifier which has no scheme and should be automatixally assigned a scheme of "GAMS internal object identifier"
+    alt_id_el_2 = alt_ids_el.findall(f"{{{DATACITE_NS}}}alternateIdentifier")[1]
+    assert alt_id_el_2 is not None
+    assert alt_id_el_2.text == "foo.bar.123"
+    assert alt_id_el_2.attrib["alternateIdentifierType"] == "other"
 
     dates_el = xml_element.find(f"{{{DATACITE_NS}}}dates")
     assert dates_el is not None

@@ -54,7 +54,7 @@ def test_file_from_sip_entry_maps_metadata_and_checksum():
 
     assert file_entry.bucket_id == "main.pdf"
     assert file_entry.mimetype == "application/pdf"
-    assert file_entry.key == "data/content/main.pdf"
+    assert file_entry.key == "data/main.pdf"
     assert file_entry.checksum == "sha256:5678"
     assert file_entry.metadata["title"] == "Main document"
     assert file_entry.metadata["description"] == "The main document"
@@ -68,7 +68,7 @@ def test_file_as_invenio_dict():
         bucket_id="main.pdf",
         mimetype="application/pdf",
         size=42,
-        key="data/content/main.pdf",
+        key="data/main.pdf",
         checksum="sha256:0123456789abcdef0123456789abcdef0123456789abcdef",
         metadata={
             "title": "Main document",
@@ -84,7 +84,7 @@ def test_file_as_invenio_dict():
     assert file_dict["bucket_id"] == "main.pdf"
     assert file_dict["mimetype"] == "application/pdf"
     assert file_dict["size"] == file_entry.size
-    assert file_dict["key"] == "data/content/main.pdf"
+    assert file_dict["key"] == "data/main.pdf"
     assert file_dict["checksum"] == "sha256:0123456789abcdef0123456789abcdef0123456789abcdef"
     assert file_dict["metadata"]["title"] == "Main document"
     assert file_dict["metadata"]["description"] == "The main document"
