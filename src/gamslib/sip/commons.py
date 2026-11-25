@@ -247,11 +247,28 @@ def read_from_bag(bag_path: Path | str, member_path: str) -> bytes:
     else:
         raise ValueError(f"Bag path is not a directory or a zip file: {bag_path}")
 
+
+def remove_non_bagit_files(bag_path: Path) -> None:
+    """Remove non-BagIt files from a bag directory.
+
+    This function removes files that are not part of the BagIt specification,
+    such as .DS_Store and Thumbs.db files.
+
+    Args:
+        bag_path (Path): The path to the bag directory.
+    """
+    for file in bag_path.rglob("*"):
+        if file.is_file() and file.name in FILES_TO_IGNORE:
+            logger.debug("Removing non-BagIt file: %s", file)
+            file.unlink()    
+
 __all__ = [
     "count_bytes",
     "count_files",
     "fetch_json_schema",
     "is_bag",
+    "read_from_bag",
+    "remove_non_bagit_files",
     "sha256hash",
     "sha512hash",
 ]
