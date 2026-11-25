@@ -7,6 +7,7 @@ from gamslib import formatdetect
 from gamslib.formatdetect.formatinfo import FormatInfo
 from gamslib.validation import xmlschemadetector
 from gamslib.validation.schemainfo import SchemaInfo
+from gamslib.validation.validationresult import ValidationResult
 from gamslib.validation.validator import ValidatorFactory
 
 
@@ -35,7 +36,9 @@ def extract_referenced_schemas(
                 file_path, format_info, use_default_schema
             )
         elif format_info.is_json_type():
-            raise NotImplementedError("JSON schema detection not implemented")
+            # TODO: Implement JSON schema detection logic here.
+            pass
+            #raise NotImplementedError("JSON schema detection not implemented")
     return referenced_schemas
 
 
@@ -43,7 +46,7 @@ def validate(
     file_path: Path,
     schema_location: str | None = None,
     format_info: FormatInfo | None = None,
-):
+) -> ValidationResult:
     """Validate a file.
 
     :param file_path: Path to the file to validate.
@@ -68,5 +71,15 @@ def validate(
     )
 
     validator = ValidatorFactory.get_validator(format_info)
+    if validator is None:
+        # An unknown format is not the same as a valid file. We explicitly mark
+        # the result as skipped so callers can distinguish "not checked" from
+        # "checked and valid" without silently treating unsupported formats as
+        # successful validation.
+        warnings.warn(
+            f"No validator found for {format_info}. "
+            "The file will be considered skipped, but this may not be correct."
+        )
+        return ValidationResult(file_path, skipped=True)
     result = validator.validate(file_path, schemas)
     return result

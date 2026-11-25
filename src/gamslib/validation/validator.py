@@ -18,6 +18,7 @@ class PDFValidator(Validator):
 ```
 """
 
+import importlib
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import ClassVar, Optional, Type
@@ -47,6 +48,21 @@ class ValidatorFactory:
     "A factory class for validator objects."
 
     _registry: ClassVar[dict[str, Type[Validator]]] = {}
+    _initialized: ClassVar[bool] = False
+
+    @classmethod
+    def _ensure_initialized(cls):
+        """Import validator modules so their decorators populate the registry."""
+        if cls._initialized:
+            return
+        for module_name in (
+            "gamslib.validation.alwaysvalidvalidator",
+            "gamslib.validation.jsonvalidator",
+            "gamslib.validation.pdfvalidator",
+            "gamslib.validation.xmlvalidator",
+        ):
+            importlib.import_module(module_name)
+        cls._initialized = True
 
     @classmethod
     def register(cls, mime_type: str):
@@ -66,11 +82,12 @@ class ValidatorFactory:
     @classmethod
     def get_validator(cls, format_info: FormatInfo) -> Validator:
         """Return a Validator for a specific type."""
+        cls._ensure_initialized()
         if format_info is None:
             raise ValueError("FormatInfo must not be None.")
         validator_cls = cls._registry.get(format_info.mimetype.lower())
-        if not validator_cls:
+        if validator_cls is None:
             # Use the AlwaysValidValidator, as no specific validator is registered for this type.
-            # This will return a valid result, but with a warning.
+            # This will return a skipped result, but with a warning.
             validator_cls = cls._registry.get("*")
         return validator_cls()

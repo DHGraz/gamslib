@@ -203,7 +203,7 @@ class Funder(AbstractDataCiteElement):
 
         Raises:
             NotImplementedError: This method is not implemented for Funder.
-            Use Funding instead which will include the funder information.
+                Use Funding instead which will include the funder information.
         """
         raise NotImplementedError(
             "as_dict() is not implemented for Funder. "
@@ -432,10 +432,10 @@ class Identifier(AbstractDataCiteElement):
 
         Args:
             tagname (str): The tag name to use for the identifier in the dictionary.
-               We need this as there are different kinds of identifiers, which use different 
-               names, even though they are all identifiers. For example, 
-               the "relatedIdentifier" uses "relatedIdentifier" as the key, while 
-               the "identifier" uses "identifier" as the key.
+                We need this as there are different kinds of identifiers, which use different 
+                names, even though they are all identifiers. For example, 
+                the "relatedIdentifier" uses "relatedIdentifier" as the key, while 
+                the "identifier" uses "identifier" as the key.
         Returns:
             dict: A dictionary representation of the identifier in DataCite format.
         """

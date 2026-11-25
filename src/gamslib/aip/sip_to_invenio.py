@@ -40,10 +40,9 @@ class ArchivalPolicyResolver:
         return policy
 
 
-
 def sip_to_invenio_aip(
-    pid: str, version: str, sip_path: Path, aip_path: Path, aip_format: str = "zip", fast_mode: bool = False
-) -> InvenioAIP:
+    pid: str, version: str, sip_path: Path, aip_path: Path, aip_format: str = "zip", fast_mode: bool = False   
+) -> InvenioAIP: 
     """Convert a SIP to an InvenioAIP.
 
     This function converts (and validates) a SIP to an InvenioAIP.

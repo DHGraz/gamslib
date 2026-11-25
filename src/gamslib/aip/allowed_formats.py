@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 
 @dataclass
-class FormatInfo:
+class AllowedFormat:
     """Information about a file format."""
 
     puid: str
@@ -51,47 +51,47 @@ class FormatInfo:
             return True
 
         provided_extensions = self._normalize_value(extension)
-        if provided_extensions and any(
-            candidate in provided_extensions
-            for candidate in self._normalize_value(self.extension)
-        ):
-            return True
-
-        return False
+        return bool(
+            provided_extensions
+            and any(
+                candidate in provided_extensions
+                for candidate in self._normalize_value(self.extension)
+            )
+        )
 
 
 ALLOWED_FORMATS = [
-    FormatInfo("x-fmt/14", "text/plain", "", "Macintosh Text File"),
-    FormatInfo("x-fmt/15", "text/plain", "", "MS-DOS Text File"),
-    FormatInfo("x-fmt/16", "text/plain", "", "Unicode Text File"),
-    FormatInfo("x-fmt/18", "text/csv", "csv", "Comma Separated Values"),
-    FormatInfo("x-fmt/21", "text/plain", "ans", "7-bit ANSI Text"),
-    FormatInfo("x-fmt/22", "text/plain", "asc", "7-bit ASCII Text"),
-    FormatInfo(
+    AllowedFormat("x-fmt/14", "text/plain", "", "Macintosh Text File"),
+    AllowedFormat("x-fmt/15", "text/plain", "", "MS-DOS Text File"),
+    AllowedFormat("x-fmt/16", "text/plain", "", "Unicode Text File"),
+    AllowedFormat("x-fmt/18", "text/csv", "csv", "Comma Separated Values"),
+    AllowedFormat("x-fmt/21", "text/plain", "ans", "7-bit ANSI Text"),
+    AllowedFormat("x-fmt/22", "text/plain", "asc", "7-bit ASCII Text"),
+    AllowedFormat(
         "x-fmt/109", "image/svg+xml", "svgz", "Scalable Vector Graphics Compressed"
     ),
-    FormatInfo("x-fmt/111", "text/plain", "txt", "Plain Text File"),
-    FormatInfo(
+    AllowedFormat("x-fmt/111", "text/plain", "txt", "Plain Text File"),
+    AllowedFormat(
         "x-fmt/136",
         "audio/x-aiff",
         "aifc",
         "Audio Interchange File Format (compressed)",
     ),
-    FormatInfo(
+    AllowedFormat(
         "x-fmt/164", "image/x-portable-bitmap", "pbm", "Portable Bitmap Image - ASCII"
     ),
-    FormatInfo("x-fmt/224", "text/css", "css", "Cascading Style Sheet"),
-    FormatInfo("x-fmt/227", "application/gml+xml", "gml", "Geography Markup Language"),
-    FormatInfo("x-fmt/230", "audio/midi", "mid, midi", "MIDI Audio"),
-    FormatInfo("x-fmt/263", "application/zip", "zip", "ZIP Format"),
-    FormatInfo("x-fmt/264", "application/vnd.rar", "rar", "RAR Archive"),
-    FormatInfo("x-fmt/265", "application/x-tar", "tar", "Tape Archive Format"),
-    FormatInfo("x-fmt/266", "application/gzip", "gz, z", "GZIP Format"),
-    FormatInfo("x-fmt/268", "application/x-bzip2", "bz2", "BZIP2 Compressed Archive"),
-    FormatInfo("x-fmt/280", "application/xml", "xsd", "XML Schema Definition"),
-    FormatInfo("x-fmt/281", "application/xml", "xsl", "Extensible Stylesheet Language"),
-    FormatInfo("x-fmt/315", "application/xml-dtd", "dtd", "Document Type Definition"),
-    FormatInfo("x-fmt/315", "text/x-dtd", "dtd", "Document Type Definition"),
+    AllowedFormat("x-fmt/224", "text/css", "css", "Cascading Style Sheet"),
+    AllowedFormat("x-fmt/227", "application/gml+xml", "gml", "Geography Markup Language"),
+    AllowedFormat("x-fmt/230", "audio/midi", "mid, midi", "MIDI Audio"),
+    AllowedFormat("x-fmt/263", "application/zip", "zip", "ZIP Format"),
+    AllowedFormat("x-fmt/264", "application/vnd.rar", "rar", "RAR Archive"),
+    AllowedFormat("x-fmt/265", "application/x-tar", "tar", "Tape Archive Format"),
+    AllowedFormat("x-fmt/266", "application/gzip", "gz, z", "GZIP Format"),
+    AllowedFormat("x-fmt/268", "application/x-bzip2", "bz2", "BZIP2 Compressed Archive"),
+    AllowedFormat("x-fmt/280", "application/xml", "xsd", "XML Schema Definition"),
+    AllowedFormat("x-fmt/281", "application/xml", "xsl", "Extensible Stylesheet Language"),
+    AllowedFormat("x-fmt/315", "application/xml-dtd", "dtd", "Document Type Definition"),
+    AllowedFormat("x-fmt/315", "text/x-dtd", "dtd", "Document Type Definition"),
     # FormatInfo("fmt/7", "", "", "Tagged Image File Format"),
     # FormatInfo("fmt/8", "", "", "Tagged Image File Format"),
     # FormatInfo("fmt/9", "", "", "Tagged Image File Format"),
@@ -102,203 +102,203 @@ ALLOWED_FORMATS = [
     # FormatInfo("fmt/17", "application/pdf", "pdf", "Acrobat PDF 1.3 - Portable Document Format"),
     # FormatInfo("fmt/18", "application/pdf", "pdf", "Acrobat PDF 1.4 - Portable Document Format"),
     # FormatInfo("fmt/19", "application/pdf", "pdf", "Acrobat PDF 1.5 - Portable Document Format"),
-    FormatInfo("fmt/91", "image/svg+xml", "svg", "Scalable Vector Graphics"),
-    FormatInfo("fmt/92", "image/svg+xml", "svg", "Scalable Vector Graphics"),
-    FormatInfo(
+    AllowedFormat("fmt/91", "image/svg+xml", "svg", "Scalable Vector Graphics"),
+    AllowedFormat("fmt/92", "image/svg+xml", "svg", "Scalable Vector Graphics"),
+    AllowedFormat(
         "fmt/101", "application/xml, text/xml", "xml", "Extensible Markup Language"
     ),
-    FormatInfo("fmt/97", "text/html", "htm, html", "Hypertext Markup Language"),
-    FormatInfo("fmt/98", "text/html", "htm, html", "Hypertext Markup Language"),
-    FormatInfo("fmt/99", "text/html", "htm, html", "Hypertext Markup Language"),
-    FormatInfo("fmt/100", "text/html", "htm, html", "Hypertext Markup Language"),
-    FormatInfo(
+    AllowedFormat("fmt/97", "text/html", "htm, html", "Hypertext Markup Language"),
+    AllowedFormat("fmt/98", "text/html", "htm, html", "Hypertext Markup Language"),
+    AllowedFormat("fmt/99", "text/html", "htm, html", "Hypertext Markup Language"),
+    AllowedFormat("fmt/100", "text/html", "htm, html", "Hypertext Markup Language"),
+    AllowedFormat(
         "fmt/102",
         "application/xhtml+xml",
         "htm, html, xhtml",
         "Extensible Hypertext Markup Language",
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/103",
         "application/xhtml+xml",
         "htm, html, xhtml",
         "Extensible Hypertext Markup Language",
     ),
-    FormatInfo("fmt/96", "text/html", "htm, html", "Hypertext Markup Language"),
-    FormatInfo("fmt/2", "audio/x-wav", "wav", "Broadcast WAVE"),
-    FormatInfo("x-fmt/384", "video/quicktime", "mov, qtm", "Quicktime"),
-    FormatInfo("fmt/93", "model/vrml", "wrl", "Virtual Reality Modeling Language"),
-    FormatInfo("fmt/94", "model/vrml", "wrl", "Virtual Reality Modeling Language"),
-    FormatInfo("fmt/11", "image/png", "png", "Portable Network Graphics"),
-    FormatInfo("fmt/12", "image/png", "png", "Portable Network Graphics"),
-    FormatInfo("fmt/13", "image/png", "png", "Portable Network Graphics"),
-    FormatInfo(
+    AllowedFormat("fmt/96", "text/html", "htm, html", "Hypertext Markup Language"),
+    AllowedFormat("fmt/2", "audio/x-wav", "wav", "Broadcast WAVE"),
+    AllowedFormat("x-fmt/384", "video/quicktime", "mov, qtm", "Quicktime"),
+    AllowedFormat("fmt/93", "model/vrml", "wrl", "Virtual Reality Modeling Language"),
+    AllowedFormat("fmt/94", "model/vrml", "wrl", "Virtual Reality Modeling Language"),
+    AllowedFormat("fmt/11", "image/png", "png", "Portable Network Graphics"),
+    AllowedFormat("fmt/12", "image/png", "png", "Portable Network Graphics"),
+    AllowedFormat("fmt/13", "image/png", "png", "Portable Network Graphics"),
+    AllowedFormat(
         "fmt/42",
         "image/jpeg",
         "jfi, jfif, jif, jpe, jpeg, jpg",
         "JPEG File Interchange Format",
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/43",
         "image/jpeg",
         "jfi, jfif, jif, jpe, jpeg, jpg",
         "JPEG File Interchange Format",
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/44",
         "image/jpeg",
         "jfi, jfif, jif, jpe, jpeg, jpg",
         "JPEG File Interchange Format",
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/41", "image/jpeg", "jfi, jfif, jif, jpe, jpeg, jpg", "Raw JPEG Stream"
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/112", "image/jpeg", "jpg, spf", "Still Picture Interchange File Format"
     ),
-    FormatInfo(
+    AllowedFormat(
         "x-fmt/387",
         "image/tiff",
         "tif, tiff",
         "Exchangeable Image File Format (Uncompressed)",
     ),
-    FormatInfo(
+    AllowedFormat(
         "x-fmt/388",
         "image/tiff",
         "tif, tiff",
         "Exchangeable Image File Format (Uncompressed)",
     ),
-    FormatInfo(
+    AllowedFormat(
         "x-fmt/389", "audio/x-wav", "wav", "Exchangeable Image File Format (Audio)"
     ),
-    FormatInfo(
+    AllowedFormat(
         "x-fmt/390",
         "image/jpeg",
         "jpeg, jpg",
         "Exchangeable Image File Format (Compressed)",
     ),
-    FormatInfo(
+    AllowedFormat(
         "x-fmt/391",
         "image/jpeg",
         "jpeg, jpg",
         "Exchangeable Image File Format (Compressed)",
     ),
-    FormatInfo("fmt/113", "image/jpeg", "", "Still Picture Interchange File Format"),
-    FormatInfo("x-fmt/392", "image/jp2", "jp2", "JP2 (JPEG 2000 part 1)"),
-    FormatInfo("fmt/134", "audio/mpeg", "mp3", "MPEG 1/2 Audio Layer 3"),
-    FormatInfo("fmt/1", "audio/x-wav", "wav", "Broadcast WAVE"),
-    FormatInfo(
+    AllowedFormat("fmt/113", "image/jpeg", "", "Still Picture Interchange File Format"),
+    AllowedFormat("x-fmt/392", "image/jp2", "jp2", "JP2 (JPEG 2000 part 1)"),
+    AllowedFormat("fmt/134", "audio/mpeg", "mp3", "MPEG 1/2 Audio Layer 3"),
+    AllowedFormat("fmt/1", "audio/x-wav", "wav", "Broadcast WAVE"),
+    AllowedFormat(
         "x-fmt/398",
         "image/jpeg",
         "jpeg, jpg",
         "Exchangeable Image File Format (Compressed)",
     ),
-    FormatInfo(
+    AllowedFormat(
         "x-fmt/399",
         "image/tiff",
         "tif, tiff",
         "Exchangeable Image File Format (Uncompressed)",
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/95", "application/pdf", "pdf", "Acrobat PDF/A - Portable Document Format"
     ),
-    FormatInfo("fmt/151", "image/jpx", "jpf, jpx", "JPX (JPEG 2000 part 2)"),
-    FormatInfo(
+    AllowedFormat("fmt/151", "image/jpx", "jpf, jpx", "JPX (JPEG 2000 part 2)"),
+    AllowedFormat(
         "fmt/155",
         "image/tiff",
         "cog, tif, tiff",
         "Geographic Tagged Image File Format (GeoTIFF)",
     ),
-    FormatInfo("x-fmt/453", "font/ttf", "ttf", "TrueType Font"),
-    FormatInfo(
+    AllowedFormat("x-fmt/453", "font/ttf", "ttf", "TrueType Font"),
+    AllowedFormat(
         "fmt/199",
         "application/mp4, video/mp4",
         "f4a, f4v, m4a, m4b, m4v, mp4",
         "MPEG-4 Media File",
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/203", "audio/ogg", "ogg", "Ogg Vorbis Codec Compressed Multimedia File"
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/205",
         "",
         "smi, smil",
         "Synchronized Multimedia Integration Language (Generic)",
     ),
-    FormatInfo("fmt/206", "", "sql", "Structured Query Language Data"),
-    FormatInfo(
+    AllowedFormat("fmt/206", "", "sql", "Structured Query Language Data"),
+    AllowedFormat(
         "fmt/244",
         "application/vnd.google-earth.kml+xml",
         "kml",
         "Keyhole Markup Language (XML)",
     ),
-    FormatInfo("fmt/280", "", "tex", "LaTeX (Master document)"),
-    FormatInfo("fmt/281", "", "tex", "LaTeX (Subdocument)"),
-    FormatInfo(
+    AllowedFormat("fmt/280", "", "tex", "LaTeX (Master document)"),
+    AllowedFormat("fmt/281", "", "tex", "LaTeX (Subdocument)"),
+    AllowedFormat(
         "fmt/282",
         "application/netcdf, application/x-netcdf",
         "cdf, nc",
         "netCDF-3 Classic",
     ),
-    FormatInfo("fmt/353", "image/tiff", "tif, tiff", "Tagged Image File Format"),
-    FormatInfo(
+    AllowedFormat("fmt/353", "image/tiff", "tif, tiff", "Tagged Image File Format"),
+    AllowedFormat(
         "fmt/354", "application/pdf", "pdf", "Acrobat PDF/A - Portable Document Format"
     ),
-    FormatInfo("fmt/414", "", "aif, aiff", "Audio Interchange File Format"),
-    FormatInfo("fmt/471", "text/html", "htm, html", "Hypertext Markup Language"),
-    FormatInfo(
+    AllowedFormat("fmt/414", "", "aif, aiff", "Audio Interchange File Format"),
+    AllowedFormat("fmt/471", "text/html", "htm, html", "Hypertext Markup Language"),
+    AllowedFormat(
         "fmt/476", "application/pdf", "pdf", "Acrobat PDF/A - Portable Document Format"
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/477", "application/pdf", "pdf", "Acrobat PDF/A - Portable Document Format"
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/478", "application/pdf", "pdf", "Acrobat PDF/A - Portable Document Format"
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/479", "application/pdf", "pdf", "Acrobat PDF/A - Portable Document Format"
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/480", "application/pdf", "pdf", "Acrobat PDF/A - Portable Document Format"
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/481", "application/pdf", "pdf", "Acrobat PDF/A - Portable Document Format"
     ),
     # FormatInfo("fmt/566", "image/webp", "webp", "WebP"),
     # FormatInfo("fmt/567", "image/webp", "webp", "WebP"),
     # FormatInfo("fmt/568", "image/webp", "webp", "WebP"),
-    FormatInfo("fmt/569", "", "mk3d, mka, mks, mkv", "Matroska"),
-    FormatInfo("fmt/596", "", "m4a, mp4", "Apple Lossless Audio Codec"),
+    AllowedFormat("fmt/569", "", "mk3d, mka, mks, mkv", "Matroska"),
+    AllowedFormat("fmt/596", "", "m4a, mp4", "Apple Lossless Audio Codec"),
     # FormatInfo("fmt/616", "font/woff", "woff", "Web Open Font Format"),
-    FormatInfo("fmt/800", "text/csv-schema", "csvs", "CSV Schema"),
-    FormatInfo("fmt/817", "application/json", "json", "JSON Data Interchange Format"),
-    FormatInfo("fmt/818", "", "yaml, yml", "YAML"),
-    FormatInfo("fmt/873", "text/n3", "n3", "Notation3"),
-    FormatInfo("fmt/874", "text/turtle", "ttl", "Turtle"),
-    FormatInfo("fmt/875", "application/rdf+xml", "rdf", "RDF/XML"),
-    FormatInfo("fmt/880", "", "jsonld", "JSON-LD"),
-    FormatInfo(
+    AllowedFormat("fmt/800", "text/csv-schema", "csvs", "CSV Schema"),
+    AllowedFormat("fmt/817", "application/json", "json", "JSON Data Interchange Format"),
+    AllowedFormat("fmt/818", "", "yaml, yml", "YAML"),
+    AllowedFormat("fmt/873", "text/n3", "n3", "Notation3"),
+    AllowedFormat("fmt/874", "text/turtle", "ttl", "Turtle"),
+    AllowedFormat("fmt/875", "application/rdf+xml", "rdf", "RDF/XML"),
+    AllowedFormat("fmt/880", "", "jsonld", "JSON-LD"),
+    AllowedFormat(
         "fmt/944", "application/ogg", "ogg, ogv, opus, spx", "Ogg Multimedia Container"
     ),
-    FormatInfo("fmt/945", "video/ogg", "ogg, ogv", "Ogg Theora Video"),
-    FormatInfo(
+    AllowedFormat("fmt/945", "video/ogg", "ogg, ogv", "Ogg Theora Video"),
+    AllowedFormat(
         "fmt/946",
         "audio/ogg, audio/opus",
         "ogg, opus",
         "Ogg Opus Codec Compressed Multimedia File",
     ),
-    FormatInfo("fmt/947", "audio/ogg", "ogg", "Ogg FLAC Compressed Multimedia File"),
-    FormatInfo(
+    AllowedFormat("fmt/947", "audio/ogg", "ogg", "Ogg FLAC Compressed Multimedia File"),
+    AllowedFormat(
         "fmt/948",
         "audio/ogg, audio/speex",
         "ogg, spx",
         "Ogg Speex Codec Multimedia File",
     ),
-    FormatInfo("fmt/949", "application/vnd.wordperfect", "wp4, wpd", "WordPerfect"),
-    FormatInfo("fmt/965", "", "mei", "Music Encoding Initiative"),
-    FormatInfo("fmt/1047", "application/gml+xml", "gml", "Geography Markup Language"),
-    FormatInfo("fmt/1098", "", "xz", "XZ File Format"),
+    AllowedFormat("fmt/949", "application/vnd.wordperfect", "wp4, wpd", "WordPerfect"),
+    AllowedFormat("fmt/965", "", "mei", "Music Encoding Initiative"),
+    AllowedFormat("fmt/1047", "application/gml+xml", "gml", "Geography Markup Language"),
+    AllowedFormat("fmt/1098", "", "xz", "XZ File Format"),
     # FormatInfo("fmt/1119", "", "ipynb", "Jupyter Python Notebook"),
-    FormatInfo(
+    AllowedFormat(
         "fmt/1196",
         "",
         "siard",
@@ -306,23 +306,23 @@ ALLOWED_FORMATS = [
     ),
     # FormatInfo("fmt/1281", "application/warc", "warc", "WARC"),
     # FormatInfo("fmt/1355", "application/warc", "warc", "WARC"),
-    FormatInfo("fmt/1367", "application/geo+json", "geojson", "GeoJSON"),
-    FormatInfo(
+    AllowedFormat("fmt/1367", "application/geo+json", "geojson", "GeoJSON"),
+    AllowedFormat(
         "fmt/1474",
         "application/tei+xml",
         "odd, tei, xml",
         "TEI P4 XML - Single Text File",
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/1475", "application/tei+xml", "odd, tei, xml", "TEI P4 XML - Corpus File"
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/1476", "application/tei+xml", "odd, tei, xml", "TEI P5 - Single Text File"
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/1477", "application/tei+xml", "odd, tei, xml", "TEI P5 XML - Corpus File"
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/1507",
         "image/jpeg",
         "jpeg, jpg",
@@ -330,23 +330,24 @@ ALLOWED_FORMATS = [
     ),
     # FormatInfo("fmt/1565", "", "rst", "reStructuredText"),
     # FormatInfo("fmt/1671", "", "z", "Z Compressed Data"),
-    FormatInfo("fmt/1794", "image/jp2", "j2c, j2k, jpc", "JPEG 2000 Codestream"),
-    FormatInfo(
+    AllowedFormat("fmt/1794", "image/jp2", "j2c, j2k, jpc", "JPEG 2000 Codestream"),
+    AllowedFormat(
         "fmt/1910", "application/pdf", "pdf", "Acrobat PDF/A - Portable Document Format"
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/1911", "application/pdf", "pdf", "Acrobat PDF/A - Portable Document Format"
     ),
-    FormatInfo(
+    AllowedFormat(
         "fmt/1912", "application/pdf", "pdf", "Acrobat PDF/A - Portable Document Format"
     ),
-    FormatInfo("fmt/2054", "", "jsonl", "JSON Lines Text Format"),
-    FormatInfo("fmt/2065", "application/toml", "toml", "TOML"),
+    AllowedFormat("fmt/2054", "", "jsonl", "JSON Lines Text Format"),
+    AllowedFormat("fmt/2065", "application/toml", "toml", "TOML"),
 ]
+
 
 def is_allowed_format(puid: str | None, mime_type: str | None, extension: str) -> bool:
     """Check if the content file format is allowed."""
-                
+
     for formatinfo in ALLOWED_FORMATS:
         if formatinfo.matches(puid=puid, mime_type=mime_type, extension=extension):
             return True

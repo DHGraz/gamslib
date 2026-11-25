@@ -20,15 +20,15 @@ class AlwaysValidValidator(Validator):
     def validate(
         self, file_path: Path, schemata: Optional[list[SchemaInfo]] = None
     ) -> ValidationResult:
-        "Return a ValidationResult which indicates, that the file is valid but sets a warning."
+        "Return a ValidationResult indicating that validation was skipped with a warning."
         subresult = ValidationSubResult(
-            is_valid=True,
+            is_valid=False,
             validator_name="AlwaysValidValidator",
             errors=[],
             warnings=["This file type has no validator registered."],
             message=f"Did not validate file '{file_path}', because I do not know how.",
         )
-        result = ValidationResult(file_path)
+        result = ValidationResult(file_path, skipped=True)
         result.add_subresult(subresult)
         return result
 

@@ -3,7 +3,11 @@
 import copy
 import pytest
 
-from gamslib.validation.validationresult import ValidationResult, ValidationSubResult
+from gamslib.validation.validationresult import (
+    ValidationResult,
+    ValidationStatus,
+    ValidationSubResult,
+)
 
 
 @pytest.fixture(name="subresult")
@@ -14,14 +18,17 @@ def make_subresult():
     )
 
 
-def test_validationresult_str(monkeypatch):
+def test_validationresult_str():
     "Test the __str__ method of a ValidationResult object."
     result = ValidationResult("foo/bar.xml")
     assert str(result) == "ValidationResult for file 'foo/bar.xml': valid."
 
-    # is_valid is a property, so we need to monkeypatch it to test the invalid case
-    monkeypatch.setattr(type(result), "is_valid", property(lambda self: False))
-    assert str(result) == "ValidationResult for file 'foo/bar.xml': invalid."
+    invalid_result = ValidationResult("foo/bar.xml")
+    invalid_result.add_subresult(ValidationSubResult(False, "TestValidator", message="bad"))
+    assert str(invalid_result) == "ValidationResult for file 'foo/bar.xml': invalid."
+
+    skipped_result = ValidationResult("foo/bar.xml", skipped=True)
+    assert str(skipped_result) == "ValidationResult for file 'foo/bar.xml': skipped."
 
 
 def test_validationsubresult(subresult):
@@ -85,3 +92,13 @@ def test_invalid_validationresult(subresult):
     assert result.get_warnings() == ["Warning 1", "Warning 2", "Warning 3"]
     assert result.get_messages() == ["msg1", "msg2"]
     assert list(result.get_subresults()) == [subresult, subresult2]
+
+
+def test_skipped_validationresult():
+    "Test a skipped validation result for unsupported formats."
+    result = ValidationResult("foo/bar.xml", skipped=True)
+
+    assert result.is_skipped
+    assert not result.is_valid
+    assert result.status == ValidationStatus.SKIPPED
+    assert str(result) == "ValidationResult for file 'foo/bar.xml': skipped."

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from gamslib.validation.alwaysvalidvalidator import AlwaysValidValidator
+from gamslib.validation.validationresult import ValidationStatus
 
 
 def test_alwaysvalidvalidator():
@@ -15,7 +16,9 @@ def test_validate():
     "Test the validate method of the AlwaysValidValidator."
     validator = AlwaysValidValidator()
     result = validator.validate(Path("foo/bar.xml"))
-    assert result.is_valid
+    assert result.is_skipped
+    assert result.status == ValidationStatus.SKIPPED
+    assert not result.is_valid
     subresults = list(result.get_subresults())
     assert len(subresults) == 1
     assert subresults[0].validator_name == "AlwaysValidValidator"

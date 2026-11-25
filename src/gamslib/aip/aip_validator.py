@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import tempfile
+from typing import ClassVar
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -326,7 +327,6 @@ class AIPValidator:
         report = ValidationReport()
 
         with self._package_root(aip) as package_root:
-            data_path = package_root / "data"
             for validator in self.validators:
                 validator.validate(package_root, report)
 
@@ -338,7 +338,7 @@ class AIPValidator:
 class ValidatorRegistry:
     """Registry of named validation profiles."""
 
-    _profiles: dict[str, list[BaseValidator]] = {}
+    _profiles: ClassVar[dict[str, list[BaseValidator]]] = {}
 
     @classmethod
     def register(
@@ -404,14 +404,11 @@ ValidatorRegistry.register(
 # TODO: Update __all__ when th module is finalized and ready for public use
 __all__ = [
     "AIPValidator",
-    #    "BagitProfileValidator",
-    "BaseValidator",
     "BagitProfileCache",
-    "FormatValidator",
-    #    "InvenioAIPValidator",
-    #    "ManifestValidator",
-    #    "MetadataValidator",
-    #    "PackageStructureValidator",
+    "BagitProfileValidator",
+    "BaseValidator",
+    "FullFormatValidator",
+    "QuickFormatValidator",
     "ValidationIssue",
     "ValidationReport",
     "ValidatorFactory",

@@ -11,6 +11,7 @@ from gamslib.validation import (
     xmlvalidator,
 )
 from gamslib.validation.alwaysvalidvalidator import AlwaysValidValidator
+from gamslib.validation.validationresult import ValidationStatus
 from gamslib.validation.validator import ValidatorFactory
 
 
@@ -94,12 +95,14 @@ def test_validate_xml_rng_and_sch_in_pi(shared_datadir):
 
 
 def test_validate_for_warning_if_default_type(lazy_shared_datadir):
-    "If the format cannot be detected, result should contain a warning."
+    "If the format cannot be detected, result should contain a warning and be skipped."
     mock_formatinfo = mock.Mock()
     mock_formatinfo.mimetype = "foo/bar"
 
     result = validate(lazy_shared_datadir / "simple.xml", format_info=mock_formatinfo)
-    assert result.is_valid
+    assert result.is_skipped
+    assert result.status == ValidationStatus.SKIPPED
+    assert not result.is_valid
     assert result.get_warnings() == ["This file type has no validator registered."]
 
 

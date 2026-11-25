@@ -532,7 +532,7 @@ class Access(AbstractDataCiteElement):
 
         Raises:
             NotImplementedError: This method is not implemented for Access,
-            because Access is not part of the DataCite schema.
+                because Access is not part of the DataCite schema.
         """
         raise NotImplementedError("as_dict() is not implemented for Access.")
 
@@ -541,7 +541,7 @@ class Access(AbstractDataCiteElement):
 
         Raises:
             NotImplementedError: This method is not implemented for Access, because
-            Access is not part of the DataCite schema.
+                Access is not part of the DataCite schema.
         """
         raise NotImplementedError("as_xml() is not implemented for Access.")
 

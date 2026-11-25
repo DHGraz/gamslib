@@ -32,8 +32,22 @@ errors and warnings collected during validation.
 """
 
 from dataclasses import dataclass, field
+from enum import Enum
 from pathlib import Path
 from typing import Generator
+
+
+class ValidationStatus(str, Enum):
+    """Possible outcomes of a validation attempt.
+
+    VALID: the file was validated successfully.
+    INVALID: validation ran and found one or more errors.
+    SKIPPED: validation could not run because no suitable validator was available.
+    """
+
+    VALID = "valid"
+    INVALID = "invalid"
+    SKIPPED = "skipped"
 
 
 @dataclass
@@ -62,9 +76,14 @@ class ValidationResult:
 
     It contains a list of ValidationSubResult objects and methods/properties to
     access accumulated results.
+
+    The overall status is derived from the subresults and from the explicit
+    `skipped` flag. `skipped` is reserved for unsupported formats or cases where
+    no validator could run at all; it is not the same as a successful validation.
     """
 
     file_path: Path
+    skipped: bool = False
 
     _subresults: list[ValidationSubResult] = field(default_factory=list, init=False)
 
@@ -73,9 +92,35 @@ class ValidationResult:
         self._subresults.append(subresult)
 
     @property
+    def status(self) -> ValidationStatus:
+        "Return the derived overall validation status." 
+        if self.skipped:
+            return ValidationStatus.SKIPPED
+        if any(not subresult.is_valid for subresult in self._subresults):
+            return ValidationStatus.INVALID
+        return ValidationStatus.VALID
+
+    @status.setter
+    def status(self, value: ValidationStatus):
+        """Compatibility setter for older callers.
+
+        This only influences the `skipped` flag; the actual truth source remains the
+        list of subresults plus the explicit skip state.
+        """
+        if value == ValidationStatus.SKIPPED:
+            self.skipped = True
+        elif value == ValidationStatus.VALID:
+            self.skipped = False
+
+    @property
     def is_valid(self):
-        "Return True if all subresults are valid."
-        return all(subresult.is_valid for subresult in self._subresults)
+        "Return True only if validation was not skipped and all subresults are valid."
+        return self.status == ValidationStatus.VALID
+
+    @property
+    def is_skipped(self):
+        "Return True if the validation was skipped because no validator was available."
+        return self.skipped
 
     @property
     def has_warnings(self):
@@ -102,5 +147,4 @@ class ValidationResult:
 
     def __str__(self):
         "Return a string representation of the ValidationResult object."
-        validation_status = "valid" if self.is_valid else "invalid"
-        return f"ValidationResult for file '{self.file_path}': {validation_status}."
+        return f"ValidationResult for file '{self.file_path}': {self.status.value}."
