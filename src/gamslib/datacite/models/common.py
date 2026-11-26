@@ -309,7 +309,7 @@ class Title(AbstractDataCiteElement):
         """Return an XML representation of the Title object.
 
         Args:
-            Parent (ET.Element | None): The parent element to which the XML element will be added.
+            parent (ET.Element | None): The parent element to which the XML element will be added.
         Returns:
             ET.Element: An XML element (lxml) representing the Title object.
         """

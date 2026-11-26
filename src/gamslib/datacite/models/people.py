@@ -340,8 +340,9 @@ class PersonOrOrg(AbstractDataCiteElement):
         """Add a Name Identifier to the PersonOrOrg object.
 
         Args:
-            identifier_type (str): The type of the identifier (e.g., "ORCID", "GND", "ROR").
+            identifier_scheme (str): The type of the identifier (e.g., "ORCID", "GND", "ROR").
             identifier_value (str): The value of the identifier.
+            scheme_uri (str | None): The URI of the scheme (e.g., "https://orcid.org/").
         Raises:
             ValueError: If the identifier type is not allowed for the entity type.
         """
@@ -533,8 +534,8 @@ class Creator(AbstractDataCiteElement):
 
         Args:
             sip_creator (str): The SIP creator entry, which can be something like
-            "John Doe", "Doe, John (ORCID: 0000-0001-2345-6789; GND: 123456789)" or
-            "Example University".
+                "John Doe", "Doe, John (ORCID: 0000-0001-2345-6789; GND: 123456789)" or
+                "Example University".
         """
         person_or_org = PersonOrOrg.from_name(sip_creator)
         # currently we have no way to set a role in sip.json

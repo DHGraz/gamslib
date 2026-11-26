@@ -3,7 +3,7 @@
 Defines the following classes:
 - Metadata: Represents the metadata for a DataCite record.
 - AccessEmbargo: Represents an embargo on access to a DataCite record.
-- Access: Represents access information for a DataCite record, including the 
+- Access: Represents access information for a DataCite record, including the
     access level for the record and its files, as well as an optional embargo.
 - File: Represents a file associated with a DataCite record.
 - Files: Represents a collection of files associated with a DataCite record.
@@ -14,11 +14,9 @@ from __future__ import annotations
 
 import datetime
 from dataclasses import dataclass, field
-from pathlib import Path
 
 from lxml import etree as ET
 
-from gamslib import formatdetect
 from gamslib.datacite.models.common import (
     DATACITE_NS,
     DATACITE_SCHEMA_URL,
@@ -29,6 +27,12 @@ from gamslib.datacite.models.common import (
     Date,
     LocalizedString,
     Title,
+)
+from gamslib.datacite.models.descriptive import (
+    Description,
+    Language,
+    Rights,
+    Subject,
 )
 from gamslib.datacite.models.identifiers import (
     Award,
@@ -41,16 +45,9 @@ from gamslib.datacite.models.people import (
     Creator,
     PersonOrOrg,
 )
-from gamslib.datacite.models.descriptive import (
-    Description,
-    Language,
-    Rights,
-    Subject,
-)
-from gamslib.formatdetect import formatdetector
 
 
-#pylint: disable=too-many-instance-attributes, too-many-public-methods
+# pylint: disable=too-many-instance-attributes, too-many-public-methods
 @dataclass
 class Metadata(AbstractDataCiteElement):
     """A subset of metadata for a DataCite record.
@@ -190,17 +187,27 @@ class Metadata(AbstractDataCiteElement):
             ],
             "alternateIdentifier": [
                 {
-                    "alternateIdentifier": "other" if alt_id.scheme is None else alt_id.identifier,
+                    "alternateIdentifier": "other"
+                    if alt_id.scheme is None
+                    else alt_id.identifier,
                     "alternateIdentifierType": alt_id.scheme,
                 }
                 for alt_id in self.alternative_identifiers
             ],
             "fundingReferences": [funding.as_dict() for funding in self.fundings],
             "dates": [date.as_dict() for date in self.dates],
-            "relatedIdentifiers": [],  # We do not have relatedIdentifiers in our metadata, but we will add the element to the JSON anyway, so that it is valid.
-            "geoLocations": [],  # We do not have geoLocations in our metadata, but we will add the element to the JSON anyway, so that it is valid.
-            "relatedItems": [],  # We do not have relatedItems in our metadata, but we will add the element to the JSON anyway, so that it is valid.
-            "sizes": [],  # We do not have sizes in our metadata, but we will add the element to the JSON anyway, so that it is valid.
+            # We do not have relatedIdentifiers in our metadata, but we will add the element
+            # to the JSON anyway, so that it is valid.
+            "relatedIdentifiers": [],
+            # We do not have geoLocations in our metadata, but we will add the element to the
+            # JSON anyway, so that it is valid.
+            "geoLocations": [],
+            # We do not have relatedItems in our metadata, but we will add the element to the
+            # JSON anyway, so that it is valid.
+            "relatedItems": [],
+            # We do not have sizes in our metadata, but we will add the element to the JSON
+            # anyway, so that it is valid.
+            "sizes": [],
         }
         return data
 
@@ -268,13 +275,17 @@ class Metadata(AbstractDataCiteElement):
             if not alt_id.scheme:
                 purl_el = ET.SubElement(el, f"{{{DATACITE_NS}}}purl")
                 purl_el.text = alt_id.identifier
-        # We do not have relatedItems in our metadata, but we will add the element to the XML anyway, so that it is valid.
+        # We do not have relatedItems in our metadata, but we will add the element
+        # to the XML anyway, so that it is valid.
         ET.SubElement(el, f"{{{DATACITE_NS}}}relatedItems")
-        # We do not have geoLocations in our metadata, but we will add the element to the XML anyway, so that it is valid.
+        # We do not have geoLocations in our metadata, but we will add the element
+        # to the XML anyway, so that it is valid.
         ET.SubElement(el, f"{{{DATACITE_NS}}}geoLocations")
-        # We do not have sizes in our metadata, but we will add the element to the XML anyway, so that it is valid.
+        # We do not have sizes in our metadata, but we will add the element
+        # to the XML anyway, so that it is valid.
         ET.SubElement(el, f"{{{DATACITE_NS}}}sizes")
-        # We do not have relatedIdentifiers in our metadata, but we will add the element to the XML anyway, so that it is valid.
+        # We do not have relatedIdentifiers in our metadata, but we will add the element
+        # to the XML anyway, so that it is valid.
         ET.SubElement(el, f"{{{DATACITE_NS}}}relatedIdentifiers")
         publisher_el = ET.SubElement(el, f"{{{DATACITE_NS}}}publisher")
         publisher_el.text = self.publisher
@@ -340,13 +351,12 @@ class Metadata(AbstractDataCiteElement):
                     if not stripped_lang:
                         continue
                     self.languages.append(Language.from_bcp47(stripped_lang))
-            else: # we assume it's a string
+            else:  # we assume it's a string
                 for lang in languages.split(";"):
                     stripped_lang = lang.strip()
                     if not stripped_lang:
                         continue
                     self.languages.append(Language.from_bcp47(stripped_lang))
-            
 
     def add_date(
         self,
@@ -468,7 +478,7 @@ class AccessEmbargo(AbstractDataCiteElement):
 
         Raises:
             NotImplementedError: This method is not implemented for AccessEmbargo,
-            because AccessEmbargo is not part of the DataCite schema.
+                because AccessEmbargo is not part of the DataCite schema.
         """
         raise NotImplementedError("as_dict() is not implemented for AccessEmbargo.")
 
@@ -552,13 +562,13 @@ class FileEntry(AbstractDataCiteElement):
 
     Args:
         bucket_id (str): The bucket identifier.
-        checksum (str): The checksum of the file in the 
+        checksum (str): The checksum of the file in the
             form <algorithm>:<value>. Currently e use sha256
         key (str): The filepath of the file.
         mimetype (str): The mimetype of the file.
         size (int): The size in bytes of the file.
-        metadata (dict[str, str]): A dictionary of additional metadata for 
-            the file.  We will use this to store 
+        metadata (dict[str, str]): A dictionary of additional metadata for
+            the file.  We will use this to store
             puid, title, description, creator, rights and languages. Might also
             be used to store things like width and height.
     """
@@ -574,20 +584,19 @@ class FileEntry(AbstractDataCiteElement):
     # specific and do not make sense in general. I leave them here for
     # documentation purposes, but they are not used in the code.
     # created: str  # (1)
-    #file_id: str  # (1) 	The file identifier.
-    #links: dict  # (1) 	The link to the file. ????
-    #status: str  # (1) 	The status of the file. (completed|pending) 
-    #storage_class: str  # (1) 	The storage class of the file. (STANDARD|STANDARD_IA|GLACIER|DEEP_ARCHIVE)
-    #updated: str  # (1) 	The last updated date of the file.
-    #version_id: str  # (1) 	The version identifier of the file.
-    
-    
+    # file_id: str  # (1) 	The file identifier.
+    # links: dict  # (1) 	The link to the file. ????
+    # status: str  # (1) 	The status of the file. (completed|pending)
+    # storage_class: str  # (1)  The storage class of the file.
+    #                            (STANDARD|STANDARD_IA|GLACIER|DEEP_ARCHIVE)
+    # updated: str  # (1) 	The last updated date of the file.
+    # version_id: str  # (1) 	The version identifier of the file.
 
     @classmethod
     def _get_preferred_checksum(cls, checksums: list[str] | None) -> str | None:
         """Return the preferred checksum (currently sha256) in the form <algorithm>:<value>.
 
-        If no sha256 checksum is found, return the first checksum in the list of checksums 
+        If no sha256 checksum is found, return the first checksum in the list of checksums
         contained in the original sip.json.
         """
         preferred_order = ["sha256", "sha512", "md5", "sha1"]
@@ -614,7 +623,6 @@ class FileEntry(AbstractDataCiteElement):
             "metadata": self.metadata,
         }
         return data
-
 
     def as_dict(self) -> dict:
         """Not implemented for File.
@@ -647,7 +655,7 @@ class FileEntry(AbstractDataCiteElement):
         """Create a File object from a SIP file entry.
 
         Args:
-            sip_file (dict): The SIP file entry
+            sip_data (dict): The SIP file entry
         """
         metadata = {
             "title": sip_data.get("title", ""),
@@ -669,6 +677,8 @@ class FileEntry(AbstractDataCiteElement):
             metadata=metadata,
         )
         return data
+
+
 @dataclass
 class Files(AbstractDataCiteElement):
     """A class representing files in a DataCite record.
@@ -685,15 +695,15 @@ class Files(AbstractDataCiteElement):
     default_preview_id: str | None = None
 
     # entries is a little tricky: It is an optional element
-    # of the Invenio format, but it is not part of the DataCite schema. 
+    # of the Invenio format, but it is not part of the DataCite schema.
     # It is important for non-zipped buckets, but as
     # we use zipped bags, this field might be problematic when
-    # ingesting, so we do not include it currently in the as_invenio_dict() 
-    # method. 
+    # ingesting, so we do not include it currently in the as_invenio_dict()
+    # method.
     # Nevertheless, we will keep it for now, as it is a nice place
     # to keep metadata about the files, and it might become useful
     # for future invenio versions.
-    #entries: list[FileEntry] = field(default_factory=list)
+    # entries: list[FileEntry] = field(default_factory=list)
     entries: dict[str, FileEntry] = field(default_factory=dict)
 
     @property
@@ -704,7 +714,7 @@ class Files(AbstractDataCiteElement):
     @property
     def default_preview(self) -> str | None:
         "Return the key of the preferred preview file, if any. Otherwise return None."
-        #file_keys = [Path(entry.key).name for entry in self.entries]
+        # file_keys = [Path(entry.key).name for entry in self.entries]
         if (
             self.default_preview_id is not None
             and self.default_preview_id in self.entries
@@ -747,7 +757,7 @@ class Files(AbstractDataCiteElement):
 
         Raises:
             NotImplementedError: This method is not implemented for Files, as
-            Files are not part of the DataCite schema.
+                Files are not part of the DataCite schema.
         """
         raise NotImplementedError("as_dict() is not implemented for Files.")
 
@@ -776,7 +786,7 @@ class Files(AbstractDataCiteElement):
         for content_file in content_files:
             file_obj = FileEntry.from_sip_entry(content_file)
             files.entries[file_obj.key] = file_obj
-            #files.entries[file_obj.bucket_id] = file_obj.as_invenio_dict()
+            # files.entries[file_obj.bucket_id] = file_obj.as_invenio_dict()
         return files
 
 

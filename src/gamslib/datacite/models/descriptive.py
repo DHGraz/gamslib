@@ -126,7 +126,7 @@ class Rights(AbstractDataCiteElement):
 
         Args:
             sip_rights (str): The SIP rights entry, which can be something like
-            "CC-BY-4.0" or "https://creativecommons.org/licenses/by/4.0/".
+                "CC-BY-4.0" or "https://creativecommons.org/licenses/by/4.0/".
         """
         m = re.match(r"^(.*?)\((.*)\)$", sip_rights)
         if m:

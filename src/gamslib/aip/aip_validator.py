@@ -9,20 +9,19 @@ constructor.
 
 from __future__ import annotations
 
-from contextlib import contextmanager
+import json
 import tempfile
-from typing import ClassVar
 import zipfile
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-
-from bagit_utils import BagItProfileValidator, Bag, BagValidator
-import json
+from typing import ClassVar
 
 import requests
+from bagit_utils import Bag, BagValidator
 
 from gamslib.aip import allowed_formats
-from gamslib.aip.invenio_aip import PROFILE_URL, InvenioAIP
+from gamslib.aip.invenio_aip import InvenioAIP
 from gamslib.formatdetect import detect_format
 from gamslib.validation import validate
 
@@ -150,7 +149,7 @@ class BagitProfileValidator(BaseValidator):
                 with stored_profile_path.open("r", encoding="utf-8") as f:
                     profile = json.load(f)
                 return profile
-            except Exception as e:
+            except Exception as e:  # pylint: disable=broad-except
                 report.add_issue(
                     self.name,
                     f"Failed to load BagIt profile from {stored_profile_path}: {e}",
@@ -166,7 +165,7 @@ class BagitProfileValidator(BaseValidator):
                         if line.startswith("BagIt-Profile-Identifier:"):
                             profile_url = line.split(":", 1)[1].strip()
                             return self.profile_cache.get_profile(profile_url)
-            except Exception as e:
+            except Exception as e:  # pylint: disable=broad-except
                 report.add_issue(
                     self.name,
                     f"Failed to load BagIt profile from {bag_info_path}: {e}",
@@ -190,23 +189,28 @@ class QuickFormatValidator(BaseValidator):
 
     def validate(self, package_root: Path, report: ValidationReport) -> None:
         """Validate the Format of the datastreams."""
-        for bagpath, content_file_info in self._get_content_file_info(package_root, report).items():
+        for bagpath, content_file_info in self._get_content_file_info(
+            package_root, report
+        ).items():
             puid = content_file_info.get("puid")
             mime_type = content_file_info.get("mimetype")
             extension = Path(bagpath).suffix.lower()
-            if not allowed_formats.is_allowed_format(puid=puid, mime_type=mime_type, extension=extension):
+            if not allowed_formats.is_allowed_format(
+                puid=puid, mime_type=mime_type, extension=extension
+            ):
                 report.add_issue(
                     self.name,
                     f"{bagpath} is not an allowed format for the GAMS repository.",
                 )
 
-
     def _get_content_file_info(
         self, package_root: Path, report: ValidationReport
     ) -> dict[str, dict]:
-        """Return a dictionary of content file info dicts from the metadata/file-inventory.json file.
-        
-        Key for each entry is the bagpath of the content file. 
+        """Return a dictionary of content files info dicts.
+
+        This information is loaded from the metadata/file-inventory.json file.
+
+        Key for each entry is the bagpath of the content file.
         """
         file_inventory_data = self._load_file_inventory_json(package_root, report)
         if not file_inventory_data:
@@ -249,18 +253,21 @@ class FullFormatValidator(QuickFormatValidator):
 
     def validate(self, package_root: Path, report: ValidationReport) -> None:
         """Validate that the AIP format is one of the supported formats."""
-        #file_inventory_data = self._load_file_inventory_json(package_root, report)
+        # file_inventory_data = self._load_file_inventory_json(package_root, report)
         data_path = package_root / "data"
         for content_file in data_path.rglob("*"):
             if content_file.is_file():
                 bagpath = str(content_file.relative_to(package_root))
                 # detected format is a formatdetect.FormatInfo object
                 detected_format = detect_format(content_file)
-                if not allowed_formats.is_allowed_format(detected_format.pronom_id, detected_format.mimetype, 
-                                               content_file.suffix.lower()):
+                if not allowed_formats.is_allowed_format(
+                    detected_format.pronom_id,
+                    detected_format.mimetype,
+                    content_file.suffix.lower(),
+                ):
                     report.add_issue(
-                       self.name,
-                       f"{bagpath} is not an allowed format for the GAMS repository.",
+                        self.name,
+                        f"{bagpath} is not an allowed format for the GAMS repository.",
                     )
                 validation_result = validate(content_file)
                 if not validation_result.is_valid:
@@ -270,23 +277,6 @@ class FullFormatValidator(QuickFormatValidator):
                                 self.name,
                                 f"{bagpath}: {error}",
                             )
-
-           
-
-
-        # for content_file_info in self._get_content_file_info(package_root, report):
-        #     bagpath = content_file_info.get("key") or content_file_info.get("bagpath")
-        #     formatinfo = detect_format(bagpath)
-        #     # # TODO: Currently, we rely on the quick format check to determine if the format is allowed.
-        #     # # Alternatively we could use the format detection library to check the 
-        #     # # actual content of the file.
-        #     # if not self._is_allowed_format(content_file_info, bagpath):
-        #     #     report.add_issue(
-        #     #         self.name,
-        #     #         f"{bagpath} is not an allowed format for the GAMS repository.",
-        #     #     )
-        #     # We also might want a final format validation here?
-
 
 
 class AIPValidator:
@@ -401,7 +391,6 @@ ValidatorRegistry.register(
 )
 
 
-# TODO: Update __all__ when th module is finalized and ready for public use
 __all__ = [
     "AIPValidator",
     "BagitProfileCache",
