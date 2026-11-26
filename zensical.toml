@@ -49,9 +49,16 @@ nav = [
 {"Home" = "index.md"},
 {"Reference" = [
         "reference/index.md",
+        {"aip" = [
+          "reference/aip/index.md",
+          {"sip_to_invenio" = "reference/aip/sip_to_invenio.md"},
+          {"invenio_aip" = "reference/aip/invenio_aip.md"},
+          {"aip_validator" = "reference/aip/aip_validator.md"},
+          {"allowed_formats" = "reference/aip/allowed_formats.md"}
+        ]},
         {"datacite" = [
           "reference/datacite/index.md",
-          {"DataCite" = "reference/datacite/models.md"}
+          {"Model classes" = "reference/datacite/models.md"}
         ]},
         {"formatdetect" = [
           "reference/formatdetect/index.md",

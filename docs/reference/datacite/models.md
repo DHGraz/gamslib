@@ -1,6 +1,9 @@
 # The `datacite.models` module
 
-This module provides Classes to represent a DataCite record with all sub elements.
+These are the models used to represent Datacite Metadata. 
+They do not fully implement the Datacite standard, but only
+parts we use in GAMS. The only class you will normally have to 
+deal with is `DataCite`.
 
 ```python
 from gamslib.datacite.models import DataCite 
@@ -19,7 +22,7 @@ datacite = DataCite.from_sip("obj_persistentidentifier", sip_json)
 ::: gamslib.datacite.models.Creator
 ::: gamslib.datacite.models.Date
 ::: gamslib.datacite.models.Description
-::: gamslib.datacite.models.File
+::: gamslib.datacite.models.FileEntry
 ::: gamslib.datacite.models.Files
 ::: gamslib.datacite.models.Funder
 ::: gamslib.datacite.models.Funding
