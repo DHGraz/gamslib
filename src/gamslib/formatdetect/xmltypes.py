@@ -70,9 +70,10 @@ NAMESPACES = {
 
 class FormatDetectionWarning(UserWarning):
     """Custom warning for format detection issues.
-    
+
     This warning is typically raised when an XML file's namespace is not recognized during subtype detection.
     """
+
 
 @dataclass
 class XMLSubFormat:
@@ -194,7 +195,7 @@ def guess_xml_subtype(filepath: Path) -> str:
         except KeyError:
             warnings.warn(
                 f"XML format detection failed due to unknown namespace: {namespace}",
-                FormatDetectionWarning
+                FormatDetectionWarning,
             )
     return None
 

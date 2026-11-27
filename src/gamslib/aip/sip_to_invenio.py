@@ -41,8 +41,13 @@ class ArchivalPolicyResolver:
 
 
 def sip_to_invenio_aip(
-    pid: str, version: str, sip_path: Path, aip_path: Path, aip_format: str = "zip", fast_mode: bool = False   
-) -> InvenioAIP: 
+    pid: str,
+    version: str,
+    sip_path: Path,
+    aip_path: Path,
+    aip_format: str = "zip",
+    fast_mode: bool = False,
+) -> InvenioAIP:
     """Convert a SIP to an InvenioAIP.
 
     This function converts (and validates) a SIP to an InvenioAIP.
@@ -65,8 +70,7 @@ def sip_to_invenio_aip(
         AIP: An InvenioAIP object representing the converted SIP.
     """
     # we also have fast, which does not validate and relies on the SIP format detection.
-    validation_mode = "default"  if not fast_mode else "fast"
-
+    validation_mode = "default" if not fast_mode else "fast"
 
     try:
         sipvalidation.validate_bag(sip_path)

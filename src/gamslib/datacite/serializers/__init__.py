@@ -12,6 +12,7 @@ from lxml import etree as ET
 
 from gamslib.datacite.models import DataCite, Metadata
 
+
 # pylint: disable=too-few-public-methods
 class MetadataJsonSerializer:
     """Serialize a metadata object to DataCite JSON-compatible payloads."""

@@ -10,8 +10,8 @@ type that the validator should be associated with. For example:
 ```python
 @ValidatorFactory.register("application/pdf")
 class PDFValidator(Validator):
-    def validate(self, 
-                 file_path: Path, 
+    def validate(self,
+                 file_path: Path,
                  schemata: Optional[list[list[SchemaInfo]]] = None
         ) -> ValidationResult:
         # Implementation of PDF validation logic

@@ -6,10 +6,8 @@ from pathlib import Path
 
 
 from gamslib.formatdetect.formatinfo import SubType
-# from gamslib.formatdetect.magikadetector import MagikaDetector
 # from gamslib.formatdetect.minimaldetector import MinimalDetector
 
-# from gamslib.formatdetect.magikadetector import MagikaDetector
 # from gamslib.formatdetect.minimaldetector import MinimalDetector
 
 

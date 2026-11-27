@@ -23,9 +23,9 @@ def collect_csv_data(
 
     Args:
         object_root_dir (Path): Root directory containing all object folders.
-        object_csv_path (Path | None): Path to save combined object metadata CSV. 
+        object_csv_path (Path | None): Path to save combined object metadata CSV.
              Defaults to 'object.csv' in CWD.
-        datastream_csv_path (Path | None): Path to save combined datastream metadata CSV. 
+        datastream_csv_path (Path | None): Path to save combined datastream metadata CSV.
              Defaults to 'datastreams.csv' in CWD.
 
     Returns:
@@ -81,9 +81,9 @@ def split_from_csv(
 
     Args:
         object_root_dir (Path): Root directory containing all object folders.
-        object_csv_path (Path | None): Path to combined object metadata CSV. 
+        object_csv_path (Path | None): Path to combined object metadata CSV.
             Defaults to 'object.csv' in CWD.
-        ds_csv_path (Path | None): Path to combined datastream metadata CSV. 
+        ds_csv_path (Path | None): Path to combined datastream metadata CSV.
             Defaults to 'datastreams.csv' in CWD.
 
     Returns:

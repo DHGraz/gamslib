@@ -3,11 +3,11 @@
 import shutil
 
 import pytest
+from conftest import get_testfiles
 
 from gamslib.formatdetect.formatdetector import DEFAULT_TYPE
 from gamslib.formatdetect.minimaldetector import MinimalDetector
 
-from conftest import get_testfiles
 
 @pytest.fixture(name="detector")
 def get_detector():
@@ -62,19 +62,19 @@ def test_get_common_filetypes_with_wrong_extension(detector, tmp_path, testfile)
         expected_wrong_type = "image/jpeg"
     file_to_test = tmp_path / ("foo" + extension)
 
-    # We have some known issues with the mimetype detector v 0.5
-    if testfile.filepath.name == "image.jp2":
-        pytest.skip("jp2 is not detected by magika")
-    elif testfile.filepath.name == "iiif_manifest.json":
-        pytest.skip("jsonld with wrong extension is detected by magika as javascript")
-    else:
-        shutil.copy(testfile.filepath, file_to_test)
-        result = detector.guess_file_type(file_to_test)
-        assert result.mimetype == expected_wrong_type, (
-            f"{detector}: Expected '{expected_wrong_type}', got "
-            f"'{result.mimetype}' for file {testfile.filepath.name}"
-        )
-        assert result.subtype is None, (
-            f"{detector}: Expected '"
-            "', got '{result.subtype}' for file {testfile.filepath.name}"
-        )
+    # # We have some known issues with the mimetype detector v 0.5
+    # if testfile.filepath.name == "image.jp2":
+    #     pytest.skip("jp2 is not detected by magika")
+    # elif testfile.filepath.name == "iiif_manifest.json":
+    #     pytest.skip("jsonld with wrong extension is detected by magika as javascript")
+    # else:
+    shutil.copy(testfile.filepath, file_to_test)
+    result = detector.guess_file_type(file_to_test)
+    assert result.mimetype == expected_wrong_type, (
+        f"{detector}: Expected '{expected_wrong_type}', got "
+        f"'{result.mimetype}' for file {testfile.filepath.name}"
+    )
+    assert result.subtype is None, (
+        f"{detector}: Expected '"
+        "', got '{result.subtype}' for file {testfile.filepath.name}"
+    )

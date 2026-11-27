@@ -6,6 +6,7 @@ Defines the following classes:
 - Description: Represents a description.
 - Language: Represents a language.
 """
+
 from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
@@ -23,6 +24,7 @@ from gamslib.datacite.models.common import (
     XML_NS,
     LocalizedString,
 )
+
 
 @dataclass
 class Rights(AbstractDataCiteElement):
@@ -186,6 +188,7 @@ class Rights(AbstractDataCiteElement):
                 else:
                     self.title = LocalizedString(lang="en", value="Unknown Rights")
 
+
 @dataclass
 class Subject(AbstractDataCiteElement):
     """A class representing a subject.
@@ -282,6 +285,7 @@ class Subject(AbstractDataCiteElement):
             el.set(f"{{{XML_NS}}}lang", self.lang)
         el.text = self.subject
         return el
+
 
 @dataclass
 class Language(AbstractDataCiteElement):
@@ -404,6 +408,7 @@ class Language(AbstractDataCiteElement):
 
         return getattr(entry, "alpha_3", None) or getattr(entry, "alpha_2", None)
 
+
 @dataclass
 class Description(AbstractDataCiteElement):
     """A description of a resource (record).
@@ -478,5 +483,6 @@ class Description(AbstractDataCiteElement):
             el.set("descriptionType", self.description_type)
         el.text = self.description.value
         return el
+
 
 __all__ = ["Description", "Language", "Rights", "Subject"]

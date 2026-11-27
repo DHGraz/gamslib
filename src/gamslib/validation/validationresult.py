@@ -93,7 +93,7 @@ class ValidationResult:
 
     @property
     def status(self) -> ValidationStatus:
-        "Return the derived overall validation status." 
+        "Return the derived overall validation status."
         if self.skipped:
             return ValidationStatus.SKIPPED
         if any(not subresult.is_valid for subresult in self._subresults):

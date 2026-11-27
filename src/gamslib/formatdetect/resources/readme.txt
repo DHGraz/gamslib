@@ -34,5 +34,5 @@ mimetype:
 
 
 The pronom_formats.csv file is needed to get pronom ids from the 
-default and magika  detector. The list was taken from   
+default detector. The list was taken from   
 https://github.com/digital-preservation/PRONOM_Research/tree/main/Resources/All_formats_lists

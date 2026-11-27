@@ -7,7 +7,6 @@ import toml
 
 from gamslib import formatdetect, projectconfiguration
 from gamslib.formatdetect import (
-    MagikaDetector,
     MinimalDetector,
     make_detector,
 )
@@ -41,9 +40,6 @@ def test_make_detector():
     detector = make_detector("base")
     assert isinstance(detector, MinimalDetector)
 
-    detector = make_detector("magika")
-    assert isinstance(detector, MagikaDetector)
-
     detector = make_detector("siegfried")
     assert isinstance(detector, SiegfriedDetector)
 
@@ -65,17 +61,17 @@ def test_detect_format_without_config(lazy_shared_datadir, monkeypatch):
     monkeypatch.setattr(projectconfiguration, "get_configuration", mock_get_config)
 
     formatinfo = formatdetect.detect_format(lazy_shared_datadir / "image.jpg")
-    assert formatinfo.detector.startswith("SiegfriedDetector")
+    assert "SiegfriedDetector" in formatinfo.detector
 
 
 def test_detect_format_with_config(lazy_shared_datadir, tmp_path, monkeypatch):
     "If config exists, the detector configured there should be used."
     toml_data = {
         "metadata": {"project_id": "foo", "creator": "bar", "publisher": "baz"},
-        "general": {"format_detector": "magika", "format_detector_url": ""},
+        "general": {"format_detector_url": ""},
     }
     tomlfile = tmp_path / "project.toml"
     toml.dump(toml_data, tomlfile.open("w", encoding="utf-8"))
     monkeypatch.setenv("GAMSCFG_PROJECT_TOML", str(tomlfile))
     formatinfo = formatdetect.detect_format(lazy_shared_datadir / "image.jpg")
-    assert formatinfo.detector == "MagikaDetector"
+    assert "SiegfriedDetector" in formatinfo.detector

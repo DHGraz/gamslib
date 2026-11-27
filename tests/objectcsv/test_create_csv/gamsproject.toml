@@ -10,5 +10,5 @@ dsid_keep_extension = true
 loglevel = "info"
 
 ds_ignore_files = ["*.log"]
-# fits, magika, base (pythons built in mimetypes) 
-format_detector = "magika"
+# siegfried, base (pythons built in mimetypes) 
+format_detector = "siegfried"

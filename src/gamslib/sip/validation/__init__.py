@@ -1,27 +1,28 @@
 """Validation utilities for Bagit and object directories in GAMS projects.
 
-This subpackage provides functions to validate the structure and metadata of 
-Bagit directories, including checks for required files, manifests, and SIP 
+This subpackage provides functions to validate the structure and metadata of
+Bagit directories, including checks for required files, manifests, and SIP
 JSON metadata.
 
-All public functions are made available in the top-level 
+All public functions are made available in the top-level
 `gamslib.sip.validation` namespace for easy access.
 
-The most important function is `validate_bag`, which performs a comprehensive 
-validation of a Bagit directory, including structure, required files, 
+The most important function is `validate_bag`, which performs a comprehensive
+validation of a Bagit directory, including structure, required files,
 manifests, and SIP JSON metadata. It raises a `BagValidationError` if any
 validation check fails.
 
-There are two more functions which might be useful for validating specific 
+There are two more functions which might be useful for validating specific
 aspects of the bag or the metadata:
 
-- `validate_pid(pid)`: Validates a given PID (Project Identifier) according 
+- `validate_pid(pid)`: Validates a given PID (Project Identifier) according
   to specific rules.
 - `validate_datastream_id(datastream_id)`: Validates a given datastream ID
 """
 
 import re
-#import urllib
+
+# import urllib
 from pathlib import Path
 import warnings
 

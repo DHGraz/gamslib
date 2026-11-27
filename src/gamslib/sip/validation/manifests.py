@@ -20,6 +20,7 @@ from pathlib import Path
 from .. import BagValidationError
 from ..commons import FILES_TO_IGNORE
 
+
 def validate_manifest_sha256(bag_dir: Path) -> None:
     """
     Validate the manifest-sha256.txt file in a Bagit directory.
@@ -49,7 +50,9 @@ def validate_manifest_sha256(bag_dir: Path) -> None:
                     raise BagValidationError(
                         f"Invalid path in line {i} of manifest-sha256.txt: '{file_path}'"
                     )
-                sha256sum = hashlib.sha256((bag_dir / file_path).read_bytes()).hexdigest()
+                sha256sum = hashlib.sha256(
+                    (bag_dir / file_path).read_bytes()
+                ).hexdigest()
                 if checksum != sha256sum:
                     raise BagValidationError(
                         f"Checksum mismatch in line {i} of manifest-sha256.txt: '{file_path}'"

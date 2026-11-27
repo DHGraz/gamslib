@@ -197,7 +197,7 @@ class SchematronValidator(SchemaValidator):
     def _make_validator(self, schema_uri: str):
         """Factory method to create the schema_validator for a schema.
 
-        Important: This does not create an instance of SchemaValidator, but a schema 
+        Important: This does not create an instance of SchemaValidator, but a schema
         validator instance used internally by the SchemaVallidator subclass.
         """
         self.binding = self._get_schematron_binding(schema_uri)
@@ -436,7 +436,7 @@ class RelaxNGCompactValidator(RelaxNGValidator):
     def _make_validator(self, schema_uri: str):
         """Factory method to create the appropriate schema_validator for this schema.
 
-        Important: This does not create an instance of SchemaValidator, but a schema 
+        Important: This does not create an instance of SchemaValidator, but a schema
         validator instance used internally by the SchemaVallidator subclass.
         """
         rnc = self.resolver.get_content(schema_uri).decode("utf-8")

@@ -8,6 +8,7 @@ Defines the following classes:
 - Identifier: Represents a document identifier (e.g., DOI, Handle, etc.).
 - ResourceType: Represents the type of a resource (e.g., Dataset, Image, Text, etc.).
 """
+
 from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import ClassVar
@@ -20,6 +21,7 @@ from gamslib.datacite.models.common import (
     NSMAP,
     LocalizedString,
 )
+
 
 @dataclass
 class IdentifierScheme(AbstractDataCiteElement):
@@ -116,6 +118,7 @@ class IdentifierScheme(AbstractDataCiteElement):
         el.set("identifierType", self.scheme)
         el.text = self.identifier
         return el
+
 
 @dataclass
 class Funder(AbstractDataCiteElement):
@@ -225,6 +228,7 @@ class Funder(AbstractDataCiteElement):
             "Use FundingReference instead which will include the funder information."
         )
 
+
 @dataclass
 class Award(AbstractDataCiteElement):
     """A class representing an award.
@@ -296,6 +300,7 @@ class Award(AbstractDataCiteElement):
             "as_xml() is not implemented for Award. "
             "Use Funding instead which will include the award information."
         )
+
 
 @dataclass
 class Funding(AbstractDataCiteElement):
@@ -372,6 +377,7 @@ class Funding(AbstractDataCiteElement):
         award_title_el.text = self.award.title.value if self.award else None
         return el
 
+
 @dataclass
 class Identifier(AbstractDataCiteElement):
     """A class representing a document identifier.
@@ -427,14 +433,14 @@ class Identifier(AbstractDataCiteElement):
         """
         return {"identifier": self.identifier, "scheme": self.scheme}
 
-    def as_dict(self, tagname: str="identifier") -> dict:
+    def as_dict(self, tagname: str = "identifier") -> dict:
         """Return a DataCite dictionary representation of the identifier.
 
         Args:
             tagname (str): The tag name to use for the identifier in the dictionary.
-                We need this as there are different kinds of identifiers, which use different 
-                names, even though they are all identifiers. For example, 
-                the "relatedIdentifier" uses "relatedIdentifier" as the key, while 
+                We need this as there are different kinds of identifiers, which use different
+                names, even though they are all identifiers. For example,
+                the "relatedIdentifier" uses "relatedIdentifier" as the key, while
                 the "identifier" uses "identifier" as the key.
         Returns:
             dict: A dictionary representation of the identifier in DataCite format.
@@ -447,10 +453,7 @@ class Identifier(AbstractDataCiteElement):
         # the output
         if tagname == "identifier":
             return {schema: self.identifier}
-        return {
-            f"{tagname}Type": schema,
-            tagname: self.identifier
-            }
+        return {f"{tagname}Type": schema, tagname: self.identifier}
 
     def as_xml(
         self, parent: ET.Element | None = None, tagname="identifier"
@@ -474,6 +477,7 @@ class Identifier(AbstractDataCiteElement):
         el.set(type_attribute_name, type_attribute_value)
         el.text = self.identifier
         return el
+
 
 @dataclass
 class ResourceType(AbstractDataCiteElement):
@@ -584,4 +588,12 @@ class ResourceType(AbstractDataCiteElement):
         el.text = self.resource_type_id
         return el
 
-__all__ = ["Award", "Funder", "Funding", "Identifier", "IdentifierScheme", "ResourceType"]
+
+__all__ = [
+    "Award",
+    "Funder",
+    "Funding",
+    "Identifier",
+    "IdentifierScheme",
+    "ResourceType",
+]

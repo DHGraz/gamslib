@@ -17,6 +17,7 @@ from gamslib.datacite.models import (
 
 # pylint: disable=too-few-public-methods
 
+
 class MetadataFactory:
     """Build a DataCite metadata object from a SIP payload."""
 

@@ -65,7 +65,6 @@ nav = [
           {"SiegfriedDetector" = "reference/formatdetect/siegfrieddetector.md"},
           {"FormatInfo" = "reference/formatdetect/formatinfo.md"},
           {"SubType" = "reference/formatdetect/subtype.md"},
-          {"MagikaDetector" = "reference/formatdetect/magikadetector.md"},
           {"MinimalDetector" = "reference/formatdetect/minimaldetector.md"}
         ]},
         {"objectcsv" = [
@@ -91,10 +90,10 @@ nav = [
           {"commons" = "reference/sip/commons.md"},
           {"validaton" = "reference/sip/validation.md"}
           ]},
-        {"validation" = "reference/validation/index.md"}
       ]}
 ]
-
+# re-add if public
+# tests/objectcsv/test_create_csv/gamsproject.toml
 
 
 # With the "extra_css" option you can add your own CSS styling to customize

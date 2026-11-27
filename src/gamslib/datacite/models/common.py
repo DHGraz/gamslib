@@ -16,6 +16,7 @@ It also defines some module-level constants:
 - DATACITE_SCHEMA_URL: The URL of the DataCite schema.
 
 """
+
 from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -39,6 +40,7 @@ NSMAP = {
 
 DATACITE_SCHEMA_URL = "https://schema.datacite.org/meta/kernel-4/metadata.xsd"
 
+
 class AbstractDataCiteElement(ABC):
     """Abstract base class for DataCite elements."""
 
@@ -55,6 +57,7 @@ class AbstractDataCiteElement(ABC):
     def as_xml(self, parent: ET.Element | None = None) -> ET.Element:
         """Return an XML representation of the element."""
         raise NotImplementedError("as_xml() is not implemented for this element.")
+
 
 @dataclass
 class LocalizedString(AbstractDataCiteElement):
@@ -141,6 +144,7 @@ class LocalizedString(AbstractDataCiteElement):
             "Use the Object members (value and lang) directly to construct the DataCite "
             "XML representation in the context of the parent object."
         )
+
 
 @dataclass
 class Date(AbstractDataCiteElement):
@@ -252,6 +256,7 @@ class Date(AbstractDataCiteElement):
         el.text = self.date
         return el
 
+
 @dataclass
 class Title(AbstractDataCiteElement):
     """A class representing a title with a required language code and an optional type.
@@ -323,5 +328,6 @@ class Title(AbstractDataCiteElement):
             el.set("titleType", self.title_type)
         el.text = self.title.value
         return el
+
 
 __all__ = ["AbstractDataCiteElement", "Date", "LocalizedString", "Title"]

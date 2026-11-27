@@ -37,7 +37,9 @@ def load_subtypes_from_csv() -> list[dict[str, str]]:
     """
     subtypes = []
     for csvfile in find_subtype_csv_files():
-        maintype = csvfile.stem.split("_", 1)[0]  # Extract the main type from the filename
+        maintype = csvfile.stem.split("_", 1)[
+            0
+        ]  # Extract the main type from the filename
         with csvfile.open("r", encoding="utf-8") as f:
             reader = csv.DictReader(f)
             for row in reader:
@@ -95,8 +97,7 @@ class FormatInfo:
                 and subtype_info["maintype"] == "xml"
             )
         # Use mimetype as fallback
-        return 'xml' in self.mimetype
-
+        return "xml" in self.mimetype
 
     def is_json_type(self) -> bool:  # type: ignore
         """
@@ -108,7 +109,7 @@ class FormatInfo:
                 subtype_info["subformat"] == self.subtype.name
                 and subtype_info["maintype"] == "json"
             )
-        return 'json' in self.mimetype
+        return "json" in self.mimetype
 
     @property
     def description(self) -> str:

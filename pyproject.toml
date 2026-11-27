@@ -1,6 +1,6 @@
 [project]
 name = "gamslib"
-version = "0.9.0"
+version = "0.10.0"
 description = "Modules and subpackages used in various GAMS5 related projects"
 authors = [
     { name = "Gunter Vasold", email = "gunter.vasold@uni-graz.at" },
@@ -38,6 +38,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
 ]
 
 [project.urls]
@@ -52,28 +53,21 @@ Changelog = "https://github.com/DHGraz/gamslib/blob/main/CHANGELOG.md"
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
-# use install gamslib[magika] to install saxon
-[project.optional-dependencies]
-magika = [
-    "magika>=1.0.3",
-]
 
 [dependency-groups]
 dev = [
-    # for testing we want the full install
-    "gamslib[magika]",
-    "pytest>=8.4.2",
-    "pytest-datadir>=1.8.0",
-    "pytest-cov>=7.0.0",
+    "pytest>=9.2.0",
+    "pytest-datadir>=1.9.0",
+    "pytest-cov>=7.1.0",
     "toml>=0.10.2",
-    "ruff>=0.14.0",
-    "pylint>=4.0.1",
-    "pyright>=1.1.406",
+    "ruff>=0.17.6",
+    "pylint>=4.1.4",
+    "pyright>=1.1.414",
     "pdoc3>=0.11.6",
-    "responses>=0.25.8",
-    "pytest-mock>=3.15.1",
-    "zensical>=0.0.33",
-    "mkdocstrings-python>=2.0.3",
+    "responses>=0.26.3",
+    "pytest-mock>=3.17.0",
+    "zensical>=0.1.3",
+    "mkdocstrings-python>=2.0.11",
     "freezegun>=1.5.5",
     "lxml-stubs>=0.5.1",
 ]

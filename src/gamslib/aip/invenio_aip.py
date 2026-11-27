@@ -27,8 +27,11 @@ from gamslib.datacite.models import DataCite
 
 logger = logging.getLogger(__name__)
 
-PROFILE_URL =("https://raw.githubusercontent.com/RDAResearchDataRepository"
-             "InteropWG/bagit-profiles/master/generic/0.1/profile.json")
+PROFILE_URL = (
+    "https://raw.githubusercontent.com/RDAResearchDataRepository"
+    "InteropWG/bagit-profiles/master/generic/0.1/profile.json"
+)
+
 
 @dataclass(frozen=True)
 class DataFileInfo:
@@ -304,8 +307,8 @@ class InvenioAIP:
         """Write the file inventory to the AIP.
 
         The file inventory is a JSON file that contains information about all content files
-        in the AIP. We us this as there is this information would get lost when we convert 
-        the SIP to an InvenioAIP, as the DataCite metadata does not contain information 
+        in the AIP. We us this as there is this information would get lost when we convert
+        the SIP to an InvenioAIP, as the DataCite metadata does not contain information
         about the files in the bag.
         """
         if not self.datacite:
@@ -321,24 +324,33 @@ class InvenioAIP:
                 "description": file_entry.metadata.get("description", ""),
                 "creator": file_entry.metadata.get("creator", ""),
                 "rights": file_entry.metadata.get("rights", ""),
-                "languages": [lang.strip() for lang in file_entry.metadata.get("languages", "").split(";") if lang.strip()],
-
+                "languages": [
+                    lang.strip()
+                    for lang in file_entry.metadata.get("languages", "").split(";")
+                    if lang.strip()
+                ],
                 "size": file_entry.size,
                 "checksum": file_entry.checksum,
                 "mimetype": file_entry.mimetype,
                 "puid": file_entry.metadata.get("puid", ""),
             }
             if "width" in file_entry.metadata and "height" in file_entry.metadata:
-                file_inventory[file_entry_key].update({ 
-                    "width": file_entry.metadata.get("width", ""),
-                    "height": file_entry.metadata.get("height", ""),
-                })
+                file_inventory[file_entry_key].update(
+                    {
+                        "width": file_entry.metadata.get("width", ""),
+                        "height": file_entry.metadata.get("height", ""),
+                    }
+                )
             # content directly created in the CMS lacks the puid, so we will try to add it here.
             if not file_inventory[file_entry_key].get("puid"):
-                file_info = formatdetect.detect_format(self.package_path / file_entry_key)
+                file_info = formatdetect.detect_format(
+                    self.package_path / file_entry_key
+                )
                 if file_info:
                     file_inventory[file_entry_key]["puid"] = file_info.pronom_id
-        self.add_metadata("file-inventory.json", json.dumps(file_inventory, indent=4).encode("utf-8"))
+        self.add_metadata(
+            "file-inventory.json", json.dumps(file_inventory, indent=4).encode("utf-8")
+        )
 
     def _write_bagit_txt(self):
         """Write the bagit.txt file to the AIP."""
@@ -449,7 +461,12 @@ class InvenioAIP:
 
     @classmethod
     def from_sip(
-        cls, pid: str, version: str, sip_path: Path, aip_path: Path, aip_format: str = "zip"
+        cls,
+        pid: str,
+        version: str,
+        sip_path: Path,
+        aip_path: Path,
+        aip_format: str = "zip",
     ) -> "InvenioAIP":
         """
         Create an InvenioAIP object from a SIP bag.
@@ -473,7 +490,9 @@ class InvenioAIP:
 
             for dsid, content_file in datacite.files.entries.items():
                 if content_file.get("archivalPolicy", "DEFAULT").upper() == "DEFAULT":
-                    content = sip.commons.read_from_bag(sip_path, content_file["bagpath"])
+                    content = sip.commons.read_from_bag(
+                        sip_path, content_file["bagpath"]
+                    )
                     aip.add_content(content_file["bagpath"], content)
                     new_sip_content_files.append(content_file["bagpath"])
                 else:

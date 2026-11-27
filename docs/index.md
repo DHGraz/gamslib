@@ -47,11 +47,6 @@ or, if you prefer uv:
 uv install gamslib
 ```
 
-If you rely on the (depricated) Magika Detector, use `uv install gamslib[magika]` instead.
-
-Normally an explicit installation only makes sense for developers. For normal users, gamslib should be
-set as depenency in the programs using the library, thus be installed automatically.
-
 ## Contributing
 
 The Github repository under https://github.com/dhgraz/gamslib/ is ment to be a read only mirror of the work repository

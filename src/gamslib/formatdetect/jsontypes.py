@@ -1,6 +1,6 @@
 """Module to inspect and classify JSON files.
 
-Provides utilities to check MIME types, detect JSON lines format, and guess the subtype of 
+Provides utilities to check MIME types, detect JSON lines format, and guess the subtype of
 JSON files.
 Maps supported subtypes to MIME types and offers helpers for format detection.
 """
@@ -130,4 +130,4 @@ def get_format_info(filepath: Path, mime_type: str) -> tuple[str, SubType | None
     if json_type in MIMETYPES:
         mime_type = MIMETYPES[json_type]
         subtype = json_type
-    return (mime_type,subtype)
+    return (mime_type, subtype)

@@ -37,6 +37,7 @@ FILES_TO_IGNORE = [
     "Thumbs.db",
 ]
 
+
 def sha256hash(file: Path) -> str:
     """
     Calculate the SHA256 hash of a file.
@@ -260,7 +261,8 @@ def remove_non_bagit_files(bag_path: Path) -> None:
     for file in bag_path.rglob("*"):
         if file.is_file() and file.name in FILES_TO_IGNORE:
             logger.debug("Removing non-BagIt file: %s", file)
-            file.unlink()    
+            file.unlink()
+
 
 __all__ = [
     "count_bytes",

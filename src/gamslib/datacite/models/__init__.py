@@ -4,7 +4,7 @@ The domain-specific modules are the canonical implementation. This package keeps
 an explicit public import surface for the DataCite model types.
 
 The important classes are:
-- DataCite: The root element of the DataCite XML document. This is, what you normally want 
+- DataCite: The root element of the DataCite XML document. This is, what you normally want
   to use to create a DataCite record.
 - Metadata: The root element of the DataCite JSON document.
 

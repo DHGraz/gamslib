@@ -1,4 +1,4 @@
-"""Tests for the magika detector."""
+"""Tests for the siegfried detector."""
 
 import copy
 import re
@@ -6,11 +6,11 @@ import shutil
 
 import pygfried
 import pytest
+from conftest import get_testfiles
 
 from gamslib.formatdetect.formatinfo import SubType
 from gamslib.formatdetect.siegfrieddetector import SiegfriedDetector
 
-from conftest import get_testfiles
 
 @pytest.fixture(name="detector")
 def get_detector():
@@ -45,7 +45,8 @@ def test_guess_file_type(detector, testfile):
 @pytest.mark.parametrize("testfile", files_to_try, ids=param_ids)
 def test_get_common_filetypes_without_extension(detector, tmp_path, testfile):
     """Test that the detector can guess the file type of a file with now extension."""
-    # We have to fix some parts as Siegfried detects some things other than eg. Magika
+    # We have to fix some parts as Siegfried detects some things other than  other
+    # detectors (but still not wrongly)
     # (but still not wrongly)
     if testfile.filepath.name in ("csv.csv", "markdown.md"):
         testfile.mimetype = "text/plain"
@@ -74,7 +75,7 @@ def test_get_common_filetypes_with_wrong_extension(detector, tmp_path, testfile)
         extension = ".jpg"
     file_to_test = tmp_path / ("foo" + extension)
 
-    # We have to fix some parts as Siegfried detects some things other than eg. Magika
+    # We have to fix some parts as Siegfried detects some things other than other detectors
     # (but still not wrongly)
     if testfile.filepath.name in ("csv.csv", "markdown.md"):
         testfile.mimetype = "text/plain"
@@ -167,6 +168,7 @@ def _test_guess_file_type_no_mimetype(detector, tmp_path, monkeypatch):
         f_info = detector.guess_file_type(file_to_test)
         assert f_info.mimetype == "application/octet-stream"
 
+
 @pytest.fixture(name="undefined_mime_types_test_data")
 def undefined_mime_types_test_data_fixture(shared_datadir):
     "Return a dict with a pygfried result without mimetype."
@@ -246,6 +248,7 @@ def test_fix_xml_info_xhtml(detector, tmp_path, monkeypatch):
     result = detector._fix_xml_info(file_to_test)  # pylint: disable=protected-access
     assert result == ("application/xml", SubType.XHTML, "fmt/103")
 
+
 def test_fix_xml_info_xhtml_rdfa(detector, tmp_path, monkeypatch):
     """Test _fix_xml_info returns correct PRONOM ID for XHTML with RDFa."""
     file_to_test = tmp_path / "test.xml"
@@ -256,6 +259,7 @@ def test_fix_xml_info_xhtml_rdfa(detector, tmp_path, monkeypatch):
     )
     result = detector._fix_xml_info(file_to_test)  # pylint: disable=protected-access
     assert result == ("application/xml", SubType.XHTML_RDFa, "fmt/103")
+
 
 def test_fix_xml_info_gml(detector, tmp_path, monkeypatch):
     """Test _fix_xml_info returns correct PRONOM ID for GML."""
@@ -268,6 +272,7 @@ def test_fix_xml_info_gml(detector, tmp_path, monkeypatch):
     result = detector._fix_xml_info(file_to_test)  # pylint: disable=protected-access
     assert result == ("application/xml", SubType.GML, "fmt/1047")
 
+
 def test_fix_xml_info_kml(detector, tmp_path, monkeypatch):
     """Test _fix_xml_info returns correct PRONOM ID for KML."""
     file_to_test = tmp_path / "test.xml"
@@ -278,6 +283,7 @@ def test_fix_xml_info_kml(detector, tmp_path, monkeypatch):
     )
     result = detector._fix_xml_info(file_to_test)  # pylint: disable=protected-access
     assert result == ("application/xml", SubType.KML, "fmt/244")
+
 
 def test_fix_xml_info_svg(detector, tmp_path, monkeypatch):
     """Test _fix_xml_info returns correct PRONOM ID for SVG."""
@@ -290,6 +296,7 @@ def test_fix_xml_info_svg(detector, tmp_path, monkeypatch):
     result = detector._fix_xml_info(file_to_test)  # pylint: disable=protected-access
     assert result == ("application/xml", SubType.SVG, "fmt/92")
 
+
 def test_fix_xml_info_generic_xml(detector, tmp_path, monkeypatch):
     """Test _fix_xml_info returns default PRONOM ID for generic XML."""
     file_to_test = tmp_path / "test.xml"
@@ -300,6 +307,7 @@ def test_fix_xml_info_generic_xml(detector, tmp_path, monkeypatch):
     )
     result = detector._fix_xml_info(file_to_test)  # pylint: disable=protected-access
     assert result == ("application/xml", SubType.XML, "fmt/101")
+
 
 def test_fix_xml_info_none_detected_format(detector, tmp_path, monkeypatch):
     """Test _fix_xml_info returns None when detection fails."""
@@ -312,6 +320,7 @@ def test_fix_xml_info_none_detected_format(detector, tmp_path, monkeypatch):
     result = detector._fix_xml_info(file_to_test)  # pylint: disable=protected-access
     assert result is None
 
+
 def test_fix_xml_info_exception_handling(detector, tmp_path, monkeypatch):
     """Test _fix_xml_info returns None on exception."""
     file_to_test = tmp_path / "test.xml"
@@ -322,6 +331,7 @@ def test_fix_xml_info_exception_handling(detector, tmp_path, monkeypatch):
     )
     result = detector._fix_xml_info(file_to_test)  # pylint: disable=protected-access
     assert result is None
+
 
 def test_fix_result_jsonld_subtype(detector, tmp_path):
     """Test _fix_result returns correct format for JSONLD subtype."""

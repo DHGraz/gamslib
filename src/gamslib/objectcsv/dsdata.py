@@ -31,10 +31,10 @@ class DSData:
       - rights (str): Rights statement for the datastream.
       - lang (str): Language(s) of the datastream.
       - tags (str): Additional tags for the datastream.
-      - archivalPolicy (str): Archival policy for the datastream. Allowed values are "DEFAULT", "FORCE_ARCHIVE", 
+      - archivalPolicy (str): Archival policy for the datastream. Allowed values are "DEFAULT", "FORCE_ARCHIVE",
         and "FORCE_EXCLUDE". Default is "DEFAULT".
-      - allowRoles (str): Content restrictions for the datastream. This is a semi-colon separated 
-            list of roles, which are allowed to access the datastream. If empty, the datastream is public. 
+      - allowRoles (str): Content restrictions for the datastream. This is a semi-colon separated
+            list of roles, which are allowed to access the datastream. If empty, the datastream is public.
             If not empty, only users with one of the roles in the list are allowed to access the datastream.
     """
 

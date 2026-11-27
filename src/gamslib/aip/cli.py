@@ -1,4 +1,5 @@
 """Command line interface for creating DataCite JSON files from SIP bags."""
+
 import argparse
 from pathlib import Path
 
@@ -51,6 +52,7 @@ def _make_cli_arg_parser():
     )
     return parser
 
+
 def cli():
     """Command line interface for creating DataCite JSON files from SIP bags."""
     parser = _make_cli_arg_parser()
@@ -59,8 +61,15 @@ def cli():
     sip_path = Path(args.sip_path)
     aip_path = Path(args.aip_path)
     aip_path.parent.mkdir(parents=True, exist_ok=True)
-    sip_to_invenio_aip(args.pid, args.version, sip_path, aip_path, 
-                       aip_format=args.aip_format, fast_mode=args.fast)
+    sip_to_invenio_aip(
+        args.pid,
+        args.version,
+        sip_path,
+        aip_path,
+        aip_format=args.aip_format,
+        fast_mode=args.fast,
+    )
+
 
 if __name__ == "__main__":
     cli()

@@ -63,8 +63,8 @@ def extract_title_from_lido(lido_file: Path | str) -> str:
     """
     lido = ET.parse(lido_file)
     title_node = lido.find(
-        "lido:descriptiveMetadata/lido:objectIdentificationWrap/lido:titleWrap/" +
-        "lido:titleSet/lido:appellationValue",
+        "lido:descriptiveMetadata/lido:objectIdentificationWrap/lido:titleWrap/"
+        + "lido:titleSet/lido:appellationValue",
         namespaces=NAMESPACES,
     )
     return title_node.text if title_node is not None else ""
@@ -102,6 +102,7 @@ def distinctify(values: str) -> str:
         if val not in clean_values:
             clean_values.append(val)
     return "; ".join(clean_values)
+
 
 def is_valid_language(lang: str) -> bool:
     """

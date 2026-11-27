@@ -30,6 +30,7 @@ from .. import DEPRECATED_SIP_JSON_SCHEMA_URLS, BagValidationError
 MAX_TAG_LENGTH = 50
 MIN_TAG_LENGTH = 3
 
+
 def validate_main_resource(data: dict) -> None:
     """
     Ensure the object main resource id is listed in the contentFiles.
@@ -58,12 +59,19 @@ def validate_tag(tag: str) -> None:
         raise ValueError(f"Tag '{tag}'must not be empty")
     m = re.match(r"^[a-zA-Z0-9\-._~]+$", stripped_tag)
     if not m:
-        raise ValueError(f"Tag '{stripped_tag}' contains invalid characters: "
-                         "only letters, digits, and - . _ ~ are allowed")
+        raise ValueError(
+            f"Tag '{stripped_tag}' contains invalid characters: "
+            "only letters, digits, and - . _ ~ are allowed"
+        )
     if len(stripped_tag) > MAX_TAG_LENGTH:
-        raise ValueError(f"Tag '{tag}' exceeds maximum length of {MAX_TAG_LENGTH} characters")
+        raise ValueError(
+            f"Tag '{tag}' exceeds maximum length of {MAX_TAG_LENGTH} characters"
+        )
     if len(stripped_tag) < MIN_TAG_LENGTH:
-        raise ValueError(f"Tag '{tag}' is too short, minimum length is {MIN_TAG_LENGTH} characters")
+        raise ValueError(
+            f"Tag '{tag}' is too short, minimum length is {MIN_TAG_LENGTH} characters"
+        )
+
 
 def is_allowed_schema_url(url: str) -> bool:
     """Check if the given URL is an allowed SIP JSON schema URL."""
@@ -92,12 +100,16 @@ def validate_languages(languages: list) -> None:
             raise BagValidationError(f"Language entry '{lang}' is not a string")
         stripped_lang = lang.strip()
         try:
-            if not Language.get(stripped_lang).is_valid():  # This will raise ValueError if invalid
+            if not Language.get(
+                stripped_lang
+            ).is_valid():  # This will raise ValueError if invalid
                 raise BagValidationError(f"Invalid language entry '{stripped_lang}'")
         except Exception as e:
-            raise BagValidationError(f"Invalid language entry '{stripped_lang}': {e}") from e
+            raise BagValidationError(
+                f"Invalid language entry '{stripped_lang}': {e}"
+            ) from e
 
-    
+
 def validate_sip_json(bag_dir: Path) -> None:
     """
     Validate the sip.json file in a Bagit directory.
@@ -129,7 +141,7 @@ def validate_sip_json(bag_dir: Path) -> None:
             f"{bag_dir}: Unsupported JSON schema in sip.json: {data['$schema']}"
         )
 
-    #schema = utils.fetch_json_schema(data["$schema"])
+    # schema = utils.fetch_json_schema(data["$schema"])
     schema = fetch_json_schema(data["$schema"])
 
     # do the real validation

@@ -8,9 +8,6 @@ Currently these Detectors are available:
   - MimeDetector: Uses the `mimetypes` library to identify
     file formats based on file extensions. This is a minimal detector
     and should be used as a fallback only.
-  - MagikaDetector: Uses the Google Magika library to identify
-    file formats based on file content. This is the preferred
-    detector and should be used by default.
   - SiegfriedDetector: Uses the pygfried library to identify
     file formats based on file content.
 
@@ -28,7 +25,7 @@ Currently supported subformats include:
 Features:
     - `detect_format`: Main function to detect the format of a file.
     - Detector selection based on configuration ('general.format_detector').
-    - Support for multiple detectors (e.g., Magika, MinimalDetector).
+    - Support for multiple detectors (e.g., Siegfried, MinimalDetector).
     - Extensible for future REST-based detectors (e.g., FITS).
 
 Usage:
@@ -36,7 +33,7 @@ Usage:
     Detector is chosen automatically based on configuration, but can be set explicitly for testing.
 
 Configuration:
-    - 'general.format_detector': Name of the detector to use (default: 'magika').
+    - 'general.format_detector': Name of the detector to use (default: 'siegfried').
     - 'general.format_detector_url': Optional URL for REST-based detectors.
 
 Future:
@@ -53,12 +50,7 @@ from .formatinfo import FormatInfo
 from .minimaldetector import MinimalDetector
 from .siegfrieddetector import SiegfriedDetector
 
-try:
-    from .magikadetector import MagikaDetector
-
-    _MAGIKA_AVAILABLE = True
-except ImportError:
-    _MAGIKA_AVAILABLE = False
+_MAGIKA_AVAILABLE = False
 
 DEFAULT_DETECTOR_NAME = "siegfried"
 
@@ -69,7 +61,7 @@ def make_detector(detector_name: str, detector_url: str = "") -> FormatDetector:
     Return a detector object based on the given name and optional URL.
 
     Args:
-        detector_name (str): Name of the detector to use ('base', 'magika', etc.).
+        detector_name (str): Name of the detector to use ('base', 'siegfried', etc.).
         detector_url (str): Optional URL for REST-based detectors.
 
     Returns:
@@ -89,13 +81,6 @@ def make_detector(detector_name: str, detector_url: str = "") -> FormatDetector:
         detector_name = DEFAULT_DETECTOR_NAME
     if detector_name == "base":
         detector = MinimalDetector()
-    elif detector_name == "magika":
-        if _MAGIKA_AVAILABLE:
-            detector = MagikaDetector()
-        else:
-            raise ImportError(
-                "MagikaDetector requires the 'magika' library. Please install gamslib[magika]."
-            )
     elif detector_name == "siegfried":
         detector = SiegfriedDetector()
     if detector is None:

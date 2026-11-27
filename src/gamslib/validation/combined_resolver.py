@@ -107,7 +107,9 @@ class CombinedCatalogResolver(ET.Resolver):
         if catalog_path is not None:
             # Keep base_url=url so downstream relative imports remain URL-based
             # and avoid duplicate imports caused by mixed URL/file identities.
-            result = self.resolve_string(catalog_path.read_bytes(), context, base_url=url)
+            result = self.resolve_string(
+                catalog_path.read_bytes(), context, base_url=url
+            )
         else:
             # Resolve local file paths/URIs directly.
             parsed = urlparse(url)
@@ -127,8 +129,10 @@ class CombinedCatalogResolver(ET.Resolver):
                         if cache_path is not None:
                             Path(cache_path).parent.mkdir(parents=True, exist_ok=True)
                             Path(cache_path).write_bytes(response.content)
-                        result = self.resolve_string(response.content, context, base_url=url)
-                    except Exception as exp: # pylint: disable=broad-except
+                        result = self.resolve_string(
+                            response.content, context, base_url=url
+                        )
+                    except Exception as exp:  # pylint: disable=broad-except
                         logger.warning(
                             "Something unexpected happened while loading schema %s: %s",
                             url,

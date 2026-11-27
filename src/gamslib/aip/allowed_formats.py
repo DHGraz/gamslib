@@ -81,16 +81,24 @@ ALLOWED_FORMATS = [
         "x-fmt/164", "image/x-portable-bitmap", "pbm", "Portable Bitmap Image - ASCII"
     ),
     AllowedFormat("x-fmt/224", "text/css", "css", "Cascading Style Sheet"),
-    AllowedFormat("x-fmt/227", "application/gml+xml", "gml", "Geography Markup Language"),
+    AllowedFormat(
+        "x-fmt/227", "application/gml+xml", "gml", "Geography Markup Language"
+    ),
     AllowedFormat("x-fmt/230", "audio/midi", "mid, midi", "MIDI Audio"),
     AllowedFormat("x-fmt/263", "application/zip", "zip", "ZIP Format"),
     AllowedFormat("x-fmt/264", "application/vnd.rar", "rar", "RAR Archive"),
     AllowedFormat("x-fmt/265", "application/x-tar", "tar", "Tape Archive Format"),
     AllowedFormat("x-fmt/266", "application/gzip", "gz, z", "GZIP Format"),
-    AllowedFormat("x-fmt/268", "application/x-bzip2", "bz2", "BZIP2 Compressed Archive"),
+    AllowedFormat(
+        "x-fmt/268", "application/x-bzip2", "bz2", "BZIP2 Compressed Archive"
+    ),
     AllowedFormat("x-fmt/280", "application/xml", "xsd", "XML Schema Definition"),
-    AllowedFormat("x-fmt/281", "application/xml", "xsl", "Extensible Stylesheet Language"),
-    AllowedFormat("x-fmt/315", "application/xml-dtd", "dtd", "Document Type Definition"),
+    AllowedFormat(
+        "x-fmt/281", "application/xml", "xsl", "Extensible Stylesheet Language"
+    ),
+    AllowedFormat(
+        "x-fmt/315", "application/xml-dtd", "dtd", "Document Type Definition"
+    ),
     AllowedFormat("x-fmt/315", "text/x-dtd", "dtd", "Document Type Definition"),
     # FormatInfo("fmt/7", "", "", "Tagged Image File Format"),
     # FormatInfo("fmt/8", "", "", "Tagged Image File Format"),
@@ -270,7 +278,9 @@ ALLOWED_FORMATS = [
     AllowedFormat("fmt/596", "", "m4a, mp4", "Apple Lossless Audio Codec"),
     # FormatInfo("fmt/616", "font/woff", "woff", "Web Open Font Format"),
     AllowedFormat("fmt/800", "text/csv-schema", "csvs", "CSV Schema"),
-    AllowedFormat("fmt/817", "application/json", "json", "JSON Data Interchange Format"),
+    AllowedFormat(
+        "fmt/817", "application/json", "json", "JSON Data Interchange Format"
+    ),
     AllowedFormat("fmt/818", "", "yaml, yml", "YAML"),
     AllowedFormat("fmt/873", "text/n3", "n3", "Notation3"),
     AllowedFormat("fmt/874", "text/turtle", "ttl", "Turtle"),
@@ -295,7 +305,9 @@ ALLOWED_FORMATS = [
     ),
     AllowedFormat("fmt/949", "application/vnd.wordperfect", "wp4, wpd", "WordPerfect"),
     AllowedFormat("fmt/965", "", "mei", "Music Encoding Initiative"),
-    AllowedFormat("fmt/1047", "application/gml+xml", "gml", "Geography Markup Language"),
+    AllowedFormat(
+        "fmt/1047", "application/gml+xml", "gml", "Geography Markup Language"
+    ),
     AllowedFormat("fmt/1098", "", "xz", "XZ File Format"),
     # FormatInfo("fmt/1119", "", "ipynb", "Jupyter Python Notebook"),
     AllowedFormat(

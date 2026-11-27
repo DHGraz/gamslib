@@ -47,7 +47,6 @@ class ObjectData:
     funder: str = ""
     tags: str = ""
 
-    
     def __post_init__(self):
         """
         Post-initialization processing for ObjectData.

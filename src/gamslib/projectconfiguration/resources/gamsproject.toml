@@ -33,7 +33,7 @@ loglevel = "info"
 ds_ignore_files = ["*.log"]
 
 # Set the format detector to be used. Leave this on the default detector unless for good reasons
-# Allowed values: siegfried, magika, base (pythons built in mimetypes) Default is siegfried 
+# Allowed values: siegfried, base (pythons built in mimetypes) Default is siegfried 
 format_detector = ""
 
 # Using remote XML resources is unsave and thus intercepted, which should not be a problem,

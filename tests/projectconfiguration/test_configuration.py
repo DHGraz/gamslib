@@ -53,8 +53,8 @@ def test_general_class():
     assert general.loglevel == "error"
     assert general.format_detector == "siegfried"
     assert general.format_detector_url == ""
-    assert general.ds_ignore_files == []
-    assert general.safe_xml_hosts == []
+    assert not general.ds_ignore_files
+    assert not general.safe_xml_hosts
     assert general.contact_email == ""
 
 
@@ -98,7 +98,7 @@ def test_configobject_update_value(datadir, tmp_path, monkeypatch):
     dotenv_file.write_text("general.loglevel = 'foo'\nmetadata.project_id = ''\n")
     monkeypatch.chdir(tmp_path)
     with pytest.raises(ValueError):
-        configobj = Configuration.from_toml(datadir / "gamsproject.toml")
+        Configuration.from_toml(datadir / "gamsproject.toml")
 
 
 def test_configuration_from_toml(datadir):

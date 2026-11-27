@@ -9,7 +9,11 @@ from gamslib.sip.commons import is_bag, read_from_bag
 
 from .factory import DataCiteFactory
 from .models import DataCite
-from .serializers import DataCiteJsonSerializer, DataCiteXmlSerializer, InvenioJsonSerializer
+from .serializers import (
+    DataCiteJsonSerializer,
+    DataCiteXmlSerializer,
+    InvenioJsonSerializer,
+)
 
 
 def sip_to_datacite(pid: str, bag_path: Path | str) -> DataCite:
@@ -43,7 +47,9 @@ def create_invenio_datacite_json(pid: str, bag_path: Path | str) -> dict:
         ValueError: If the bag_path does not exist or is not a valid bag.
     """
     datacite = sip_to_datacite(pid, bag_path)
-    return json.dumps(InvenioJsonSerializer.serialize(datacite), indent=2, ensure_ascii=False)
+    return json.dumps(
+        InvenioJsonSerializer.serialize(datacite), indent=2, ensure_ascii=False
+    )
 
 
 def create_datacite_json(pid: str, bag_path: Path | str) -> dict:
@@ -58,7 +64,9 @@ def create_datacite_json(pid: str, bag_path: Path | str) -> dict:
         ValueError: If the bag_path does not exist or is not a valid bag.
     """
     datacite = sip_to_datacite(pid, bag_path)
-    return json.dumps(DataCiteJsonSerializer.serialize(datacite), indent=2, ensure_ascii=False)
+    return json.dumps(
+        DataCiteJsonSerializer.serialize(datacite), indent=2, ensure_ascii=False
+    )
 
 
 def create_datacite_xml(pid: str, bag_path: Path | str) -> str:

@@ -15,10 +15,11 @@ test-versions:
 	@uv run --python 3.12 --isolated --with-editable '.[test]' pytest
 	@uv run --python 3.13 --isolated --with-editable '.[test]' pytest
 	@uv run --python 3.14 --isolated --with-editable '.[test]' pytest
-	#@uv run --python 3.15 --isolated --with-editable '.[test]' pytest
+	@uv run --python 3.15 --isolated --with-editable '.[test]' pytest
 
 lint:
 	@uv run ruff check src  
+		@uv run ruff format --check src
 
 coverage:
 	@uv run pytest tests --cov-report term-missing --cov=gamslib 

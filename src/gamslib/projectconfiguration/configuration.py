@@ -54,7 +54,7 @@ class General(BaseModel, validate_assignment=True):
 
     dsid_keep_extension: bool = True
     loglevel: Literal["debug", "info", "warning", "error", "critical"] = "info"
-    format_detector: Literal["siegfried", "magika", "base"] = "siegfried"
+    format_detector: Literal["siegfried", "base"] = "siegfried"
     format_detector_url: str = ""
     ds_ignore_files: list[str] = []
     safe_xml_hosts: list[str] = []
@@ -187,7 +187,7 @@ class Configuration(BaseModel):
         """Update the configuration object from environment variables."""
         for key, value in os.environ.items():
             if key.startswith("GAMSCFG_") and key != "GAMSCFG_PROJECT_TOML":
-                new_key = key[len("GAMSCFG_"):].lower()
+                new_key = key[len("GAMSCFG_") :].lower()
                 if "_" in new_key:
                     table, field = new_key.split("_", 1)
                     logger.debug(

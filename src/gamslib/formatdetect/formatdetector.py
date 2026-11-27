@@ -49,7 +49,7 @@ class FormatDetector(abc.ABC):  # pylint: disable=too-few-public-methods
     def looks_like_xml(filepath: Path) -> bool:
         "Return True if the file looks like an XML file."
         try:
-            ET.parse(filepath) # pylint: disable=c-extension-no-member
+            ET.parse(filepath)  # pylint: disable=c-extension-no-member
             return True
         except Exception:  # pylint: disable=broad-except
             return False

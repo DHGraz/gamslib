@@ -163,7 +163,7 @@ class DublinCore:
             default (str): Default value if element is missing.
 
         Returns:
-            str: The joined value(s) of the element as a string. Multiple values 
+            str: The joined value(s) of the element as a string. Multiple values
             are separated by ';'.
 
         Raises:
@@ -250,7 +250,7 @@ class DublinCore:
             default (str): The default value to return if no value is found.
 
         Returns:
-            str: The value(s) as a single string. For 'rights', formats as "name (url)" 
+            str: The value(s) as a single string. For 'rights', formats as "name (url)"
             if two values are present; otherwise, values are joined with ';'.
         """
         values = self.get_element(name, preferred_lang, default)
@@ -271,7 +271,7 @@ class DublinCore:
             name (str): The name of the element without namespace (e.g. "title").
 
         Returns:
-            list[str]: A list of all values for the element in all available 
+            list[str]: A list of all values for the element in all available
             languages (including unspecified).
             If the element is not found, an empty list is returned.
 

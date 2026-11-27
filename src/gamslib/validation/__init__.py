@@ -38,7 +38,7 @@ def extract_referenced_schemas(
         elif format_info.is_json_type():
             # TODO: Implement JSON schema detection logic here.
             pass
-            #raise NotImplementedError("JSON schema detection not implemented")
+            # raise NotImplementedError("JSON schema detection not implemented")
     return referenced_schemas
 
 
