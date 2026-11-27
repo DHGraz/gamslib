@@ -141,7 +141,7 @@ def test_configuration_from_toml_invalid_toml_value(datadir):
 
 def test_configuration_from_toml_invalid_toml(datadir):
     "An invalid TOML file should raise an error."
-    with pytest.raises(tomllib.TOMLDecodeError, match=r"Error in gamsproject TOML file .*"):
+    with pytest.raises(ValueError, match=r"Error in gamsproject TOML file .*"):
         Configuration.from_toml(datadir / "invalid.toml")
 
 def test_configuration_missing_required_keys(datadir):

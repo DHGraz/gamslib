@@ -161,7 +161,7 @@ class Configuration(BaseModel):
                 f"Configuration file '{toml_file.parent}' not found."
             ) from exc
         except tomllib.TOMLDecodeError as exc:
-            raise tomllib.TOMLDecodeError(
+            raise ValueError(
                 f"Error in gamsproject TOML file '{toml_file}': {exc}"
             ) from exc
         except ValidationError as exc:
