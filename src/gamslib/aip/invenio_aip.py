@@ -247,8 +247,9 @@ class InvenioAIP:
                     img = Image.open(io.BytesIO(img_data))
                     file_entry.metadata["width"] = img.width
                     file_entry.metadata["height"] = img.height
-                except Exception:
-                    pass  # if we cannot open the image, we just skip the image metadata and continue
+                except Exception:  # pylint: disable=broad-except
+                    # if we cannot open the image, we just skip the image metadata and continue
+                    pass
 
     def set_datacite(self, datacite: DataCite):
         """Set the DataCite metadata for the AIP."""

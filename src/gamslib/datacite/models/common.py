@@ -60,7 +60,7 @@ class AbstractDataCiteElement(ABC):
         """Return an XML representation of the element."""
         raise NotImplementedError("as_xml() is not implemented for this element.")
 
-    def normalize_whitespace(self, text: str|None) -> str|None:
+    def normalize_whitespace(self, text: str | None) -> str | None:
         """Normalize whitespace in a string.
 
         Args:
@@ -73,10 +73,13 @@ class AbstractDataCiteElement(ABC):
             return None
         if isinstance(text, str):
             return re.sub(r"\s+", " ", text).strip()
-        warning_msg = (f"Expected a string, but got {type(text).__name__}. "
-                       "Returning the input as is.")
+        warning_msg = (
+            f"Expected a string, but got {type(text).__name__}. "
+            "Returning the input as is."
+        )
         warnings.warn(warning_msg, UserWarning)
         return text
+
 
 @dataclass
 class LocalizedString(AbstractDataCiteElement):
