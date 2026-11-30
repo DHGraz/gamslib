@@ -96,7 +96,7 @@ def sip_to_invenio_aip(
                 aip.add_content(relative_path, content)
         # as we want to preserve the original sip.json, we will create a new one with only the
         # content files that are included in the AIP.
-        #sip_json["contentFiles"] = aip_content_files
+        sip_json["contentFiles"] = aip_content_files
         #aip.add_metadata(
         #    "sip.json",
         #    json.dumps(sip_json, indent=2, ensure_ascii=False).encode("utf-8"),

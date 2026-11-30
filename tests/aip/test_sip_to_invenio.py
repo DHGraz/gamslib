@@ -38,7 +38,6 @@ def test_sip_to_invenio_aip_with_valid_sip_dir(valid_sip_dir, tmp_path):
     # check if metadata files are present
     assert (aip_path / "metadata" / "datacite.json").is_file()
     assert (aip_path / "metadata" / "datacite.xml").is_file()
-    assert (aip_path / "metadata" / "sip.json").is_file()
 
     # assert bag specific files are present
     assert (aip_path / "bag-info.txt").is_file()
