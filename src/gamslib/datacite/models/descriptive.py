@@ -231,6 +231,8 @@ class Subject(AbstractDataCiteElement):
         if not self.subject_id and not self.subject:
             raise ValueError("At least one of id or subject must be provided.")
 
+        self.subject = self.normalize_whitespace(self.subject) if self.subject else None
+
     def as_invenio_dict(self) -> dict:
         """Get a dictionary representation of the Subjects object in Invenio RDM format.
 

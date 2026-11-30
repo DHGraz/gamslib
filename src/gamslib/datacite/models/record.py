@@ -112,6 +112,7 @@ class Metadata(AbstractDataCiteElement):
     dates: list[Date] = field(default_factory=list)
 
     def __post_init__(self):
+
         if not isinstance(self.resource_type_id, ResourceType):
             raise ValueError("resource_type_id must be a ResourceType object.")
         if not isinstance(self.title, Title):
@@ -448,6 +449,7 @@ class AccessEmbargo(AbstractDataCiteElement):
 
     def __post_init__(self):
         "Validate the AccessEmbargo object after initialization."
+        self.reason = self.normalize_whitespace(self.reason)
         if self.until is not None:
             try:
                 datetime.datetime.strptime(self.until, "%Y-%m-%d").replace(
