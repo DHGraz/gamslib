@@ -18,12 +18,14 @@ It also defines some module-level constants:
 """
 
 from __future__ import annotations
+
+import re
+import warnings
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar
 
 from langcodes import Language as LangCode
-
 from lxml import etree as ET
 
 DEFAULT_PUBLISHER = "GAMS - Geisteswissenschaftliches Asset Management System"
@@ -58,6 +60,23 @@ class AbstractDataCiteElement(ABC):
         """Return an XML representation of the element."""
         raise NotImplementedError("as_xml() is not implemented for this element.")
 
+    def normalize_whitespace(self, text: str|None) -> str|None:
+        """Normalize whitespace in a string.
+
+        Args:
+            text (str): The input string.
+
+        Returns:
+            str: The input string with normalized whitespace.
+        """
+        if text is None:
+            return None
+        if isinstance(text, str):
+            return re.sub(r"\s+", " ", text).strip()
+        warning_msg = (f"Expected a string, but got {type(text).__name__}. "
+                       "Returning the input as is.")
+        warnings.warn(warning_msg, UserWarning)
+        return text
 
 @dataclass
 class LocalizedString(AbstractDataCiteElement):
@@ -79,7 +98,7 @@ class LocalizedString(AbstractDataCiteElement):
             raise ValueError("value must not be None.")
 
         self.lang = self.lang.strip()
-        self.value = self.value.strip()
+        self.value = self.normalize_whitespace(self.value)
         if not self.lang:
             raise ValueError("lang must not be empty.")
         if not self.value:

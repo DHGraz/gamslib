@@ -53,6 +53,7 @@ class Affiliation(AbstractDataCiteElement):
         """Validate the Affiliation object after initialization."""
         # people may provide the affiliation_identifier_scheme in lowercase,
         # so we normalize it to uppercase
+        self.name = self.normalize_whitespace(self.name)
         if (
             self.identifier_scheme is not None
             and self.identifier_scheme.upper() in self.ALLOWED_SCHEMES
@@ -262,6 +263,11 @@ class PersonOrOrg(AbstractDataCiteElement):
     def __post_init__(self):
         "Validate the PersonOrOrg object after initialization."
         self.entity_type = self.entity_type.capitalize() if self.entity_type else None
+
+        self.name = self.normalize_whitespace(self.name)
+        self.given_name = self.normalize_whitespace(self.given_name)
+        self.family_name = self.normalize_whitespace(self.family_name)
+
         if self.entity_type not in ["Personal", "Organizational"]:
             raise ValueError(
                 f"Invalid entity_type: {self.entity_type}. Must be 'Personal' or 'Organizational'."
