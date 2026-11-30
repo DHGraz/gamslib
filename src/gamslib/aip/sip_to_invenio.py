@@ -100,7 +100,7 @@ def sip_to_invenio_aip(
         #aip.add_metadata(
         #    "sip.json",
         #    json.dumps(sip_json, indent=2, ensure_ascii=False).encode("utf-8"),
-        #)
+        # )
         # Create a DataCite object from the sip.json
         datacite = DataCite.from_sip(pid, sip_json)
         # Set the DataCite metadata in the InvenioAIP
